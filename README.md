@@ -1,6 +1,6 @@
 # NSCT Preparation (2027) — HEC 6-Degree MCQ Exam Suite & Study Bank
 
-**Live Web App (GitHub Pages):** **[https://fahimmoon.github.io/-NSCT-Preparation/](https://fahimmoon.github.io/-NSCT-Preparation/)**
+**Live Web App (GitHub Pages):** **[https://fahimmoon.github.io/ncst-preparation/](https://fahimmoon.github.io/ncst-preparation/)**
 
 A complete, degree-separated preparation workbench for Pakistan's **National Skill Competency Test (NSCT 2027)** conducted by **HEC** in collaboration with **MoITT, PSEB, P@SHA, NCEAC**, and **Virtual University of Pakistan**.
 
@@ -75,15 +75,15 @@ git init
 git add .
 git commit -m "Initial commit: HEC 6-degree NSCT 2027 preparation suite"
 git branch -M main
-git remote add origin https://github.com/fahimmoon/-NSCT-Preparation.git
+git remote add origin https://github.com/fahimmoon/ncst-preparation.git
 git push -u origin main
 ```
 
 Then enable GitHub Pages in your repository settings:
-1. Open **Settings → Pages** on GitHub (`https://github.com/fahimmoon/-NSCT-Preparation/settings/pages`).
+1. Open **Settings → Pages** on GitHub (`https://github.com/fahimmoon/ncst-preparation/settings/pages`).
 2. Under **Build and deployment**, set **Source** to `Deploy from a branch`.
 3. Select Branch **`main`** and Folder **`/ (root)`**, then click **Save**.
-4. Within 1–2 minutes your live exam suite will be available at **`https://fahimmoon.github.io/-NSCT-Preparation/`**.
+4. Within 1–2 minutes your live exam suite will be available at **`https://fahimmoon.github.io/ncst-preparation/`**.
 
 You can also run it offline at any time simply by double-clicking **`index.html`**.
 
@@ -92,6 +92,6 @@ You can also run it offline at any time simply by double-clicking **`index.html`
 ## Official Links & Disclaimer
 
 - **Official HEC NSCT Portal:** [nsct.hec.gov.pk](https://nsct.hec.gov.pk)
-- **Repository:** [github.com/fahimmoon/-NSCT-Preparation](https://github.com/fahimmoon/-NSCT-Preparation)
+- **Repository:** [github.com/fahimmoon/ncst-preparation](https://github.com/fahimmoon/ncst-preparation)
 
 > This is an unofficial, community-built educational preparation suite and is not affiliated with HEC, MoITT, PSEB, P@SHA, NCEAC, or Virtual University of Pakistan. Always consult the official NSCT portal and your university's NSCT Focal Person for official notices and schedules.
