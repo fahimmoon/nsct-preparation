@@ -1,6 +1,6 @@
 # NSCT Preparation — National Skill Competency Test (NSCT 2027) Exam Suite
 
-**[Launch Live Web App](https://fahimmoon.github.io/ncst-preparation/)** · **[Official HEC Portal (nsct.hec.gov.pk)](https://nsct.hec.gov.pk)** · **[Download PDF Bank](#-section-i-common-computing-core-75--2164-mcqs)**
+**[Launch Live Web App](https://fahimmoon.github.io/nsct-preparation/)** · **[Official HEC Portal (nsct.hec.gov.pk)](https://nsct.hec.gov.pk)** · **[Download PDF Bank](#-section-i-common-computing-core-75--2164-mcqs)**
 
 A free, interactive preparation workbench and **2,524-question MCQ bank** for Pakistan's **National Skill Competency Test (NSCT 2027)** conducted by **HEC Pakistan** in collaboration with **MoITT, PSEB, P@SHA, NCEAC**, and **Virtual University of Pakistan**. Built for graduating 7th and 8th semester computing students across all **6 HEC degree tracks** — **BS Computer Science (BSCS)**, **BS Software Engineering (BSSE)**, **BS Information Technology (BSIT)**, **BS Artificial Intelligence (BSAI)**, **BS Data Science (BSDS)**, and **BS Cyber Security (BSCYS)** — with browser-saved progress and full mobile support.
 
@@ -67,11 +67,11 @@ All 12 original PDF preparation files remain included in this repository alongsi
 
 No build tools, Node packages, or backend server are required:
 
-1. **Use online:** Open [https://fahimmoon.github.io/ncst-preparation/](https://fahimmoon.github.io/ncst-preparation/) directly in any desktop or mobile browser.
+1. **Use online:** Open [https://fahimmoon.github.io/nsct-preparation/](https://fahimmoon.github.io/nsct-preparation/) directly in any desktop or mobile browser.
 2. **Use offline:** Clone or download this repository and double-click `index.html`:
    ```bash
-   git clone https://github.com/fahimmoon/ncst-preparation.git
-   cd ncst-preparation
+   git clone https://github.com/fahimmoon/nsct-preparation.git
+   cd nsct-preparation
    ```
 3. **Optional local server:**
    ```bash
@@ -85,7 +85,7 @@ No build tools, Node packages, or backend server are required:
 
 Spotted an answer typo, want to add domain MCQs, or want to expand Part B prompt drills?
 
-1. Fork [fahimmoon/ncst-preparation](https://github.com/fahimmoon/ncst-preparation).
+1. Fork [fahimmoon/nsct-preparation](https://github.com/fahimmoon/nsct-preparation).
 2. Create a feature branch (`git checkout -b fix/mcq-update`).
 3. Commit your changes and open a Pull Request.
 
