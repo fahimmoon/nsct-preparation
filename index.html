@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSCT 2027 Preparation — HEC Degree-Separated MCQ Exam Suite</title>
+  <meta name="description" content="Official-format HEC NSCT 2027 exam simulator with 2,524 MCQs split into Section I Common Computing Core (75%) and Section II Domain Core (25%) across BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS, plus Part B Prompt-Writing Simulator." />
+  <meta property="og:title" content="NSCT 2027 Preparation — HEC Degree-Separated MCQ Exam Suite" />
+  <meta property="og:description" content="2,524 MCQs across all 6 HEC computing tracks (BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS) with 75/25 weighted mock exams, study notes, and Part B prompt drills." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Quiet Top Navigation Bar -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <button class="brand" id="nav-brand" type="button" title="Dashboard">
+          <img class="brand-logo" src="assets/logo.svg" alt="" width="28" height="28" />
+          <span class="brand-text">
+            <span class="brand-name">NSCT 2027 Prep</span>
+            <span class="brand-meta tabular" id="brand-track-meta">HEC 6-Track Exam Suite</span>
+          </span>
+        </button>
+
+        <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+          <button class="nav-btn active" data-view="dashboard" type="button">Overview</button>
+          <button class="nav-btn" data-view="tracks" type="button">Degree Tracks</button>
+          <button class="nav-btn" data-view="subjects" type="button">Common Core</button>
+          <button class="nav-btn" data-view="builder" type="button">Custom Test</button>
+          <button class="nav-btn" data-view="bank" type="button">MCQ Bank</button>
+          <button class="nav-btn" data-view="partb" type="button">Part B</button>
+          <button class="nav-btn" data-view="resources" type="button">Resources</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="track-quick-select" title="Active HEC Degree Track">
+            <label for="global-track-select" class="sr-only">Active degree track</label>
+            <select id="global-track-select" class="select select-compact"></select>
+          </div>
+          <button class="icon-btn" id="theme-toggle" type="button" title="Switch color theme" aria-label="Switch color theme"></button>
+          <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu"></button>
+        </div>
+      </div>
+
+      <!-- Mobile Drawer Navigation -->
+      <div class="mobile-nav hidden" id="mobile-nav">
+        <button class="nav-btn" data-view="dashboard" type="button">Overview</button>
+        <button class="nav-btn" data-view="tracks" type="button">Degree Tracks</button>
+        <button class="nav-btn" data-view="subjects" type="button">Common Core</button>
+        <button class="nav-btn" data-view="builder" type="button">Custom Test</button>
+        <button class="nav-btn" data-view="bank" type="button">MCQ Bank</button>
+        <button class="nav-btn" data-view="partb" type="button">Part B</button>
+        <button class="nav-btn" data-view="resources" type="button">Resources</button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-container" id="main-content">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading HEC NSCT 2027 question bank and degree tracks</p>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer" id="site-footer">
+      <div class="footer-inner">
+        <span>NSCT 2027 Community Preparation Suite · Unofficial study workbench aligned with HEC / NCEAC syllabus</span>
+        <span class="footer-links">
+          <a href="https://nsct.hec.gov.pk" target="_blank" rel="noopener noreferrer">Official HEC Portal</a>
+          <a href="https://github.com/fahimmoon/-NSCT-Preparation" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </span>
+      </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Modal Container -->
+    <div class="modal-backdrop hidden" id="modal-backdrop">
+      <div class="modal-dialog" id="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <h3 id="modal-title">Study notes</h3>
+          <button class="icon-btn" id="modal-close" type="button" aria-label="Close modal"></button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relative Paths: works identically on GitHub Pages, localhost, and offline file:// -->
+  <script src="data/file_01.js"></script>
+  <script src="data/file_02.js"></script>
+  <script src="data/file_03.js"></script>
+  <script src="data/file_04.js"></script>
+  <script src="data/file_05.js"></script>
+  <script src="data/file_06.js"></script>
+  <script src="data/file_07.js"></script>
+  <script src="data/file_08.js"></script>
+  <script src="data/file_09.js"></script>
+  <script src="data/file_10.js"></script>
+  <script src="data/domain_tracks.js"></script>
+  <script src="data/resources_and_partb.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

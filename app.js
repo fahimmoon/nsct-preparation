@@ -1,0 +1,2366 @@
+/* NSCT 2027 Preparation Suite — HEC 6-Degree Exam Workbench
+   2,164 Section I Common Core MCQs + 360 Section II Domain Core MCQs across BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS
+   Plus 148 Subtopic Notes, 18 Domain Course Notes, Part B Prompt Simulator, and 393 Master/Topic Resources */
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "nsct_2027_hec_workbench_v2";
+  const THEME_KEY = "nsct_2027_theme";
+
+  // Unified 16px Lucide-style inline SVG icons (stroke-width 1.5, inherits currentColor)
+  const ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    menu: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+    bookmarkFilled: '<path fill="currentColor" d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    xCircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+    arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  };
+
+  function icon(name) {
+    return `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+  }
+
+  // Global Data References
+  const COMMON_BANK = window.NSCT_BANK || { subjects: [], questions: [] };
+  const DOMAIN_DATA = window.NSCT_DOMAIN_TRACKS || { tracks: [], questions: [] };
+  const MASTER_RESOURCES = window.NSCT_RESOURCES || [];
+  const PART_B = window.NSCT_PART_B || {};
+
+  // Build Unified Index across Section I (Common Core) and Section II (6 Degree Tracks)
+  const SUBJECT_MAP = {};
+  const SUBTOPIC_MAP = {};
+  const TRACK_MAP = {};
+  const COURSE_MAP = {};
+  const QUESTION_MAP = {};
+  const QUESTIONS_BY_SUBJECT = {};
+  const QUESTIONS_BY_SUBTOPIC = {};
+  const QUESTIONS_BY_TRACK = {};
+  const QUESTIONS_BY_COURSE = {};
+  const ALL_QUESTIONS = [];
+
+  COMMON_BANK.subjects.forEach((s) => {
+    SUBJECT_MAP[s.id] = s;
+    QUESTIONS_BY_SUBJECT[s.id] = [];
+    (s.subtopics || []).forEach((st) => {
+      SUBTOPIC_MAP[st.id] = {
+        ...st,
+        section: "common",
+        subjectId: s.id,
+        subjectName: s.name,
+        subjectShort: s.short,
+      };
+      QUESTIONS_BY_SUBTOPIC[st.id] = [];
+    });
+  });
+
+  COMMON_BANK.questions.forEach((rawQ) => {
+    const q = {
+      ...rawQ,
+      section: "common",
+      sectionLabel: "Section I · Common Core",
+      trackId: "common",
+      groupTitle: SUBJECT_MAP[rawQ.subjectId] ? SUBJECT_MAP[rawQ.subjectId].short : rawQ.subjectId,
+    };
+    QUESTION_MAP[q.id] = q;
+    ALL_QUESTIONS.push(q);
+    if (QUESTIONS_BY_SUBJECT[q.subjectId]) QUESTIONS_BY_SUBJECT[q.subjectId].push(q);
+    if (QUESTIONS_BY_SUBTOPIC[q.subtopicId]) QUESTIONS_BY_SUBTOPIC[q.subtopicId].push(q);
+  });
+
+  (DOMAIN_DATA.tracks || []).forEach((t) => {
+    TRACK_MAP[t.trackId] = t;
+    QUESTIONS_BY_TRACK[t.trackId] = [];
+    (t.courses || []).forEach((c) => {
+      COURSE_MAP[c.id] = {
+        ...c,
+        section: "domain",
+        trackId: t.trackId,
+        trackCode: t.code,
+        trackName: t.name,
+      };
+      QUESTIONS_BY_COURSE[c.id] = [];
+    });
+  });
+
+  (DOMAIN_DATA.questions || []).forEach((rawQ) => {
+    const t = TRACK_MAP[rawQ.trackId];
+    const c = COURSE_MAP[rawQ.courseId];
+    const q = {
+      ...rawQ,
+      section: "domain",
+      sectionLabel: `Section II · ${t ? t.code : rawQ.trackId.toUpperCase()} Domain`,
+      subjectId: rawQ.courseId,
+      subtopicId: rawQ.courseId,
+      subtopicNum: c ? c.num : 1,
+      subtopicTitle: c ? c.title : "",
+      groupTitle: c ? `${t.code} · ${c.title}` : rawQ.courseId,
+    };
+    QUESTION_MAP[q.id] = q;
+    ALL_QUESTIONS.push(q);
+    if (QUESTIONS_BY_TRACK[q.trackId]) QUESTIONS_BY_TRACK[q.trackId].push(q);
+    if (QUESTIONS_BY_COURSE[q.courseId]) QUESTIONS_BY_COURSE[q.courseId].push(q);
+  });
+
+  // Official HEC Section I 75-Question Proportions across the 10 Common Core PDFs (sum = 75)
+  const HEC_COMMON_75_WEIGHTS = {
+    file_01: 15, // Problem Solving & Analytical Skills (20%)
+    file_02: 8,  // Programming Fundamentals & OOP
+    file_03: 8,  // Data Structures & Algorithms
+    file_04: 7,  // Database Systems
+    file_05: 7,  // Software Engineering
+    file_06: 7,  // Web Technologies
+    file_07: 7,  // Computer Networks & Cloud
+    file_08: 7,  // AI / ML & Data Analytics
+    file_09: 5,  // Operating Systems
+    file_10: 4,  // Information & Cyber Security
+  };
+
+  // Persistent Progress State
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          activeTrack: parsed.activeTrack && TRACK_MAP[parsed.activeTrack] ? parsed.activeTrack : "bscs",
+          qStats: parsed.qStats || {},
+          history: parsed.history || [],
+          partBDrafts: parsed.partBDrafts || {},
+          partBRubric: parsed.partBRubric || {},
+        };
+      }
+    } catch (_) {}
+    return {
+      activeTrack: TRACK_MAP.bscs ? "bscs" : (DOMAIN_DATA.tracks[0] ? DOMAIN_DATA.tracks[0].trackId : "bscs"),
+      qStats: {},
+      history: [],
+      partBDrafts: {},
+      partBRubric: {},
+    };
+  }
+
+  let PROGRESS = loadProgress();
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(PROGRESS));
+    } catch (_) {}
+  }
+
+  function getActiveTrack() {
+    return TRACK_MAP[PROGRESS.activeTrack] || DOMAIN_DATA.tracks[0];
+  }
+
+  function setActiveTrack(trackId) {
+    if (!TRACK_MAP[trackId]) return;
+    PROGRESS.activeTrack = trackId;
+    saveProgress();
+    syncTopbarTrack();
+  }
+
+  function getQStat(qid) {
+    return PROGRESS.qStats[qid] || { attempts: 0, correct: 0, lastCorrect: null, bookmarked: false };
+  }
+
+  function recordAnswerStat(qid, isCorrect) {
+    const st = getQStat(qid);
+    st.attempts += 1;
+    if (isCorrect) st.correct += 1;
+    st.lastCorrect = isCorrect;
+    PROGRESS.qStats[qid] = st;
+    saveProgress();
+  }
+
+  function toggleBookmark(qid) {
+    const st = getQStat(qid);
+    st.bookmarked = !st.bookmarked;
+    PROGRESS.qStats[qid] = st;
+    saveProgress();
+    return st.bookmarked;
+  }
+
+  // UI State
+  const APP = {
+    view: "dashboard",
+    selectedSubjectId: COMMON_BANK.subjects[0] ? COMMON_BANK.subjects[0].id : null,
+    quiz: null,
+    lastResult: null,
+    reviewFilter: "all",
+    bankSearch: "",
+    bankSection: "all",   // 'all' | 'common' | 'domain'
+    bankFilterId: "all",  // subjectId or trackId
+    bankStatus: "all",
+    bankShowAnswers: false,
+    bankPage: 1,
+    resTab: "master",
+    resSubject: "all",
+    resCat: "all",
+    resSearch: "",
+    partBDrillId: "drill_1",
+    partBTab: "blueprint",
+    partBTimerSec: 30 * 60,
+    partBTimerRunning: false,
+    partBTimerHandle: null,
+  };
+
+  // DOM References
+  const $main = document.getElementById("main-content");
+  const $toast = document.getElementById("toast");
+  const $modalBackdrop = document.getElementById("modal-backdrop");
+  const $modalTitle = document.getElementById("modal-title");
+  const $modalBody = document.getElementById("modal-body");
+  const $trackSelect = document.getElementById("global-track-select");
+  const $brandTrackMeta = document.getElementById("brand-track-meta");
+  const $mobileNav = document.getElementById("mobile-nav");
+  let toastTimer = null;
+
+  // Populate static button icons
+  document.getElementById("modal-close").innerHTML = icon("x");
+  document.getElementById("mobile-menu-btn").innerHTML = icon("menu");
+
+  function showToast(msg) {
+    $toast.textContent = msg;
+    $toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $toast.classList.add("hidden"), 2500);
+  }
+
+  function openModal(title, html) {
+    $modalTitle.textContent = title;
+    $modalBody.innerHTML = html;
+    $modalBackdrop.classList.remove("hidden");
+  }
+
+  function closeModal() {
+    $modalBackdrop.classList.add("hidden");
+  }
+
+  document.getElementById("modal-close").addEventListener("click", closeModal);
+  $modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === $modalBackdrop) closeModal();
+  });
+
+  // Theme Initialization
+  function applyThemeIcon(theme) {
+    document.getElementById("theme-toggle").innerHTML = theme === "dark" ? icon("sun") : icon("moon");
+  }
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY) || "light";
+    document.documentElement.setAttribute("data-theme", saved);
+    applyThemeIcon(saved);
+  }
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem(THEME_KEY, next);
+    applyThemeIcon(next);
+  });
+
+  document.getElementById("mobile-menu-btn").addEventListener("click", () => {
+    $mobileNav.classList.toggle("hidden");
+  });
+
+  // Global Track Selector
+  function initTrackSelect() {
+    $trackSelect.innerHTML = (DOMAIN_DATA.tracks || [])
+      .map((t) => `<option value="${t.trackId}">${t.code} · ${escapeHtml(t.short)}</option>`)
+      .join("");
+    syncTopbarTrack();
+    $trackSelect.addEventListener("change", () => {
+      setActiveTrack($trackSelect.value);
+      const t = getActiveTrack();
+      showToast(`Switched active degree track to ${t.name}`);
+      if (APP.view !== "quiz") render();
+    });
+  }
+
+  function syncTopbarTrack() {
+    const t = getActiveTrack();
+    if (!t) return;
+    $trackSelect.value = t.trackId;
+    $brandTrackMeta.textContent = `${t.code} · ${ALL_QUESTIONS.length.toLocaleString()} MCQs`;
+  }
+
+  // Formatting Helpers
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatInline(text) {
+    let s = escapeHtml(text);
+    s = s.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return s;
+  }
+
+  function renderRichText(text) {
+    if (!text) return "";
+    const parts = String(text).split(/```(?:\w+)?\n?([\s\S]*?)```/g);
+    let html = "";
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        html += `<div class="code-block-wrap"><pre class="code-block"><code>${escapeHtml(parts[i].replace(/\n$/, ""))}</code></pre></div>`;
+      } else {
+        const paras = parts[i].split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
+        paras.forEach((p) => {
+          html += `<p>${formatInline(p).replace(/\n/g, "<br/>")}</p>`;
+        });
+      }
+    }
+    return html;
+  }
+
+  function formatDuration(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function isPositionDependent(q) {
+    const phrases = [
+      "all of the above", "none of the above", "both a and b", "both a & b",
+      "a and b", "a and c", "b and c", "all of these", "none of these",
+      "options a and b", "option a", "option b", "option c"
+    ];
+    for (const k of ["A", "B", "C", "D"]) {
+      const low = (q.options[k] || "").toLowerCase();
+      if (phrases.some((p) => low.includes(p))) return true;
+    }
+    return false;
+  }
+
+  function prepareQuestionItem(q, shouldShuffleOpts) {
+    const letters = ["A", "B", "C", "D"];
+    let order = letters.slice();
+    if (shouldShuffleOpts && !isPositionDependent(q)) {
+      order = shuffleArray(letters);
+    }
+    const displayOptions = {};
+    let displayAnswer = q.answer;
+    letters.forEach((dispKey, idx) => {
+      const origKey = order[idx];
+      displayOptions[dispKey] = q.options[origKey];
+      if (origKey === q.answer) displayAnswer = dispKey;
+    });
+    return {
+      q,
+      options: displayOptions,
+      answer: displayAnswer,
+      selected: null,
+      flagged: false,
+    };
+  }
+
+  // Navigation
+  function setActiveNav(view) {
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+  }
+
+  function navigate(view) {
+    if (APP.view === "quiz" && APP.quiz && !APP.quiz.submitted) {
+      if (!confirm("Leave this active test and discard your current attempt?")) return;
+      stopQuizTimer();
+      APP.quiz = null;
+    }
+    APP.view = view;
+    $mobileNav.classList.add("hidden");
+    setActiveNav(view);
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  document.getElementById("nav-brand").addEventListener("click", () => navigate("dashboard"));
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => navigate(btn.dataset.view));
+  });
+
+  // Statistics Computation
+  function computePoolStats(list) {
+    let attempted = 0, mastered = 0, wrong = 0, bookmarked = 0;
+    let totalAttempts = 0, totalCorrect = 0;
+    list.forEach((q) => {
+      const st = PROGRESS.qStats[q.id];
+      if (!st) return;
+      if (st.bookmarked) bookmarked++;
+      if (st.attempts > 0) {
+        attempted++;
+        totalAttempts += st.attempts;
+        totalCorrect += st.correct;
+        if (st.lastCorrect === true) mastered++;
+        else if (st.lastCorrect === false) wrong++;
+      }
+    });
+    const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+    const pct = list.length ? Math.round((mastered / list.length) * 100) : 0;
+    return { total: list.length, attempted, mastered, wrong, bookmarked, accuracy, pct };
+  }
+
+  function getTrackRelevantQuestions(trackId) {
+    return COMMON_BANK.questions.map((q) => QUESTION_MAP[q.id]).concat(QUESTIONS_BY_TRACK[trackId] || []);
+  }
+
+  // ==================== QUIZ ENGINE ====================
+
+  function stopQuizTimer() {
+    if (APP.quiz && APP.quiz.timerHandle) {
+      clearInterval(APP.quiz.timerHandle);
+      APP.quiz.timerHandle = null;
+    }
+  }
+
+  function startQuiz({ title, subtitle, questions, mode = "practice", timeLimitMin = 0, shuffleQuestions = true, shuffleOptions = true }) {
+    if (!questions || questions.length === 0) {
+      showToast("No questions match your selection");
+      return;
+    }
+    stopQuizTimer();
+    const list = shuffleQuestions ? shuffleArray(questions) : questions.slice();
+    const items = list.map((q) => prepareQuestionItem(q, shuffleOptions));
+
+    APP.quiz = {
+      title,
+      subtitle: subtitle || `${items.length} MCQs`,
+      mode,
+      items,
+      index: 0,
+      palettePage: 0,
+      startedAt: Date.now(),
+      timeLimitSec: timeLimitMin > 0 ? timeLimitMin * 60 : 0,
+      remainingSec: timeLimitMin > 0 ? timeLimitMin * 60 : 0,
+      elapsedSec: 0,
+      submitted: false,
+      timerHandle: null,
+    };
+
+    APP.view = "quiz";
+    setActiveNav("");
+
+    APP.quiz.timerHandle = setInterval(() => {
+      if (!APP.quiz || APP.quiz.submitted) return;
+      APP.quiz.elapsedSec += 1;
+      if (APP.quiz.timeLimitSec > 0) {
+        APP.quiz.remainingSec = Math.max(0, APP.quiz.timeLimitSec - APP.quiz.elapsedSec);
+        const pill = document.getElementById("quiz-timer-text");
+        const wrap = document.getElementById("quiz-timer-pill");
+        if (pill) pill.textContent = formatDuration(APP.quiz.remainingSec);
+        if (wrap) wrap.classList.toggle("warning", APP.quiz.remainingSec <= 300);
+        if (APP.quiz.remainingSec === 0) {
+          showToast("Time expired — submitting your exam");
+          submitQuiz(true);
+        }
+      } else {
+        const pill = document.getElementById("quiz-timer-text");
+        if (pill) pill.textContent = formatDuration(APP.quiz.elapsedSec);
+      }
+    }, 1000);
+
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function startOfficialTrackMock(trackId) {
+    const track = TRACK_MAP[trackId] || getActiveTrack();
+    // 75 MCQs from Section I (Common Computing Core)
+    const sec1 = [];
+    Object.entries(HEC_COMMON_75_WEIGHTS).forEach(([sid, count]) => {
+      const pool = shuffleArray(QUESTIONS_BY_SUBJECT[sid] || []);
+      sec1.push(...pool.slice(0, Math.min(count, pool.length)));
+    });
+    // 25 MCQs from Section II (3 Domain Core Courses: 9 + 8 + 8 = 25)
+    const sec2 = [];
+    const perCourse = [9, 8, 8];
+    (track.courses || []).forEach((c, idx) => {
+      const pool = shuffleArray(QUESTIONS_BY_COURSE[c.id] || []);
+      const take = perCourse[idx] || 8;
+      sec2.push(...pool.slice(0, Math.min(take, pool.length)));
+    });
+
+    // Keep Section I (1-75) followed by Section II (76-100), just like the official HEC NSCT test
+    const combined = shuffleArray(sec1).concat(shuffleArray(sec2));
+    startQuiz({
+      title: `${track.code} Official HEC Mock Exam`,
+      subtitle: `100 MCQs · Section I Common Core (75) + Section II ${track.code} Domain (25) · 2 Hours`,
+      questions: combined,
+      mode: "exam",
+      timeLimitMin: 120,
+      shuffleQuestions: false,
+      shuffleOptions: true,
+    });
+  }
+
+  function startDomainTrackTest(trackId, mode = "practice") {
+    const track = TRACK_MAP[trackId] || getActiveTrack();
+    const qs = QUESTIONS_BY_TRACK[track.trackId] || [];
+    startQuiz({
+      title: `${track.code} Section II Domain Core`,
+      subtitle: `${qs.length} specialized ${track.name} MCQs across 3 HEC domain courses`,
+      questions: qs,
+      mode,
+      timeLimitMin: mode === "exam" ? 45 : 0,
+      shuffleQuestions: mode === "exam",
+      shuffleOptions: true,
+    });
+  }
+
+  function startTrackMarathon(trackId) {
+    const track = TRACK_MAP[trackId] || getActiveTrack();
+    const qs = getTrackRelevantQuestions(track.trackId);
+    startQuiz({
+      title: `${track.code} Full Preparation Marathon`,
+      subtitle: `All ${qs.length.toLocaleString()} MCQs (${COMMON_BANK.questions.length.toLocaleString()} Common Core + ${(QUESTIONS_BY_TRACK[track.trackId] || []).length} ${track.code} Domain)`,
+      questions: qs,
+      mode: "practice",
+      timeLimitMin: 0,
+      shuffleQuestions: false,
+      shuffleOptions: true,
+    });
+  }
+
+  function startWrongRetry() {
+    const wrongs = ALL_QUESTIONS.filter((q) => getQStat(q.id).lastCorrect === false);
+    if (!wrongs.length) {
+      showToast("No missed questions in your review queue");
+      return;
+    }
+    startQuiz({
+      title: "Missed Questions Retry",
+      subtitle: `${wrongs.length} previously incorrect MCQs`,
+      questions: wrongs,
+      mode: "practice",
+      timeLimitMin: 0,
+      shuffleQuestions: true,
+      shuffleOptions: true,
+    });
+  }
+
+  function startBookmarksQuiz() {
+    const bms = ALL_QUESTIONS.filter((q) => getQStat(q.id).bookmarked);
+    if (!bms.length) {
+      showToast("No bookmarked questions yet");
+      return;
+    }
+    startQuiz({
+      title: "Saved Questions Review",
+      subtitle: `${bms.length} bookmarked MCQs`,
+      questions: bms,
+      mode: "practice",
+      timeLimitMin: 0,
+      shuffleQuestions: true,
+      shuffleOptions: true,
+    });
+  }
+
+  function submitQuiz(force = false) {
+    const qz = APP.quiz;
+    if (!qz || qz.submitted) return;
+    const unanswered = qz.items.filter((it) => it.selected === null).length;
+    if (!force && unanswered > 0) {
+      if (!confirm(`${unanswered} question(s) are unanswered. Submit and grade now?`)) return;
+    }
+    stopQuizTimer();
+    qz.submitted = true;
+
+    let correct = 0, wrong = 0, skipped = 0;
+    const byGroup = {};
+    const secStats = {
+      common: { total: 0, correct: 0 },
+      domain: { total: 0, correct: 0 },
+    };
+
+    qz.items.forEach((it) => {
+      const q = it.q;
+      const gKey = q.section === "domain" ? q.courseId : q.subjectId;
+      if (!byGroup[gKey]) {
+        byGroup[gKey] = {
+          key: gKey,
+          section: q.section,
+          label: q.section === "domain"
+            ? `${TRACK_MAP[q.trackId].code} · ${COURSE_MAP[q.courseId].title}`
+            : `${SUBJECT_MAP[q.subjectId].num}. ${SUBJECT_MAP[q.subjectId].short}`,
+          total: 0,
+          correct: 0,
+        };
+      }
+      byGroup[gKey].total++;
+      secStats[q.section].total++;
+
+      if (it.selected === null) {
+        skipped++;
+      } else if (it.selected === it.answer) {
+        correct++;
+        byGroup[gKey].correct++;
+        secStats[q.section].correct++;
+        if (qz.mode === "exam") recordAnswerStat(q.id, true);
+      } else {
+        wrong++;
+        if (qz.mode === "exam") recordAnswerStat(q.id, false);
+      }
+    });
+
+    const total = qz.items.length;
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+
+    PROGRESS.history.unshift({
+      date: new Date().toISOString(),
+      title: qz.title,
+      mode: qz.mode,
+      total,
+      correct,
+      wrong,
+      skipped,
+      pct,
+      durationSec: qz.elapsedSec,
+    });
+    if (PROGRESS.history.length > 50) PROGRESS.history.length = 50;
+    saveProgress();
+
+    const groups = Object.values(byGroup).sort((a, b) => {
+      if (a.section !== b.section) return a.section === "common" ? -1 : 1;
+      return a.label.localeCompare(b.label);
+    });
+
+    APP.lastResult = {
+      title: qz.title,
+      subtitle: qz.subtitle,
+      mode: qz.mode,
+      total,
+      correct,
+      wrong,
+      skipped,
+      pct,
+      durationSec: qz.elapsedSec,
+      secStats,
+      groups,
+      items: qz.items,
+    };
+    APP.reviewFilter = wrong > 0 ? "wrong" : "all";
+    APP.view = "results";
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  // ==================== STUDY NOTES MODALS ====================
+
+  function openCourseNotesModal(courseId) {
+    const c = COURSE_MAP[courseId];
+    if (!c) return;
+    const html = `
+      <div class="tabs" id="notes-tabs">
+        <button class="tab-btn active" data-ntab="notes" type="button">Quick notes (${(c.quickNotes || []).length})</button>
+        <button class="tab-btn" data-ntab="traps" type="button">Common traps (${(c.commonTraps || []).length})</button>
+        <button class="tab-btn" data-ntab="cheat" type="button">Cheat sheet (${(c.cheatSheet || []).length})</button>
+      </div>
+      <div id="notes-tab-panel"></div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-primary btn-sm" id="modal-start-course-quiz" type="button">${icon("play")} Practice course (${(QUESTIONS_BY_COURSE[c.id] || []).length} MCQs)</button>
+      </div>
+    `;
+    openModal(`${c.trackCode} · Domain Course ${c.num}: ${c.title}`, html);
+
+    const panel = document.getElementById("notes-tab-panel");
+    function showTab(tab) {
+      document.querySelectorAll("#notes-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.ntab === tab));
+      const list = tab === "notes" ? c.quickNotes : tab === "traps" ? c.commonTraps : c.cheatSheet;
+      panel.innerHTML = (list && list.length)
+        ? `<ul class="notes-list">${list.map((n) => `<li>${formatInline(n)}</li>`).join("")}</ul>`
+        : `<p style="color:var(--text-muted)">No items available for this section.</p>`;
+    }
+    showTab("notes");
+    document.querySelectorAll("#notes-tabs .tab-btn").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.ntab)));
+    document.getElementById("modal-start-course-quiz").addEventListener("click", () => {
+      closeModal();
+      startQuiz({
+        title: `${c.trackCode} · ${c.title}`,
+        subtitle: `Section II Domain Core · ${(QUESTIONS_BY_COURSE[c.id] || []).length} MCQs`,
+        questions: QUESTIONS_BY_COURSE[c.id],
+        mode: "practice",
+        timeLimitMin: 0,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+      });
+    });
+  }
+
+  function openSubtopicNotesModal(subtopicId) {
+    if (COURSE_MAP[subtopicId]) return openCourseNotesModal(subtopicId);
+    const st = SUBTOPIC_MAP[subtopicId];
+    if (!st) return;
+    const html = `
+      <div class="tabs" id="notes-tabs">
+        <button class="tab-btn active" data-ntab="notes" type="button">Quick notes (${st.quickNotes.length})</button>
+        <button class="tab-btn" data-ntab="traps" type="button">Common traps (${st.commonTraps.length})</button>
+        <button class="tab-btn" data-ntab="deep" type="button">Deep dive</button>
+        <button class="tab-btn" data-ntab="cheat" type="button">Cheat sheet (${st.cheatSheet.length})</button>
+        <button class="tab-btn" data-ntab="links" type="button">References (${st.resources.length})</button>
+      </div>
+      <div id="notes-tab-panel"></div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-primary btn-sm" id="modal-start-sub-quiz" type="button">${icon("play")} Practice subtopic (${st.questionCount} MCQs)</button>
+      </div>
+    `;
+    openModal(`Subtopic ${String(st.num).padStart(2, "0")}: ${st.title}`, html);
+
+    const panel = document.getElementById("notes-tab-panel");
+    function showTab(tab) {
+      document.querySelectorAll("#notes-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.ntab === tab));
+      if (tab === "notes") {
+        panel.innerHTML = st.quickNotes.length
+          ? `<ul class="notes-list">${st.quickNotes.map((n) => `<li>${formatInline(n)}</li>`).join("")}</ul>`
+          : `<p style="color:var(--text-muted)">No Quick Notes listed for this subtopic.</p>`;
+      } else if (tab === "traps") {
+        panel.innerHTML = st.commonTraps.length
+          ? `<ul class="notes-list">${st.commonTraps.map((n) => `<li>${formatInline(n)}</li>`).join("")}</ul>`
+          : `<p style="color:var(--text-muted)">No Common Traps listed for this subtopic.</p>`;
+      } else if (tab === "deep") {
+        panel.innerHTML = st.deepDive
+          ? `<div class="explanation-text">${renderRichText(st.deepDive)}</div>`
+          : `<p style="color:var(--text-muted)">No Deep Dive listed for this subtopic.</p>`;
+      } else if (tab === "cheat") {
+        panel.innerHTML = st.cheatSheet.length
+          ? `<ul class="notes-list">${st.cheatSheet.map((n) => `<li>${formatInline(n)}</li>`).join("")}</ul>`
+          : `<p style="color:var(--text-muted)">No Cheat Sheet items listed for this subtopic.</p>`;
+      } else if (tab === "links") {
+        panel.innerHTML = st.resources.length
+          ? `<div style="display:flex;flex-direction:column;gap:8px;">${st.resources.map((r) => `
+              <a class="resource-link-card" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                  <strong>${escapeHtml(r.title)}</strong>${icon("external")}
+                </div>
+                <small>${escapeHtml(r.url)}</small>
+              </a>`).join("")}</div>`
+          : `<p style="color:var(--text-muted)">No external references listed for this subtopic.</p>`;
+      }
+    }
+    showTab("notes");
+    document.querySelectorAll("#notes-tabs .tab-btn").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.ntab)));
+    document.getElementById("modal-start-sub-quiz").addEventListener("click", () => {
+      closeModal();
+      startQuiz({
+        title: `${st.subjectShort} · Subtopic ${String(st.num).padStart(2, "0")}`,
+        subtitle: st.title,
+        questions: QUESTIONS_BY_SUBTOPIC[st.id],
+        mode: "practice",
+        timeLimitMin: 0,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+      });
+    });
+  }
+
+  // ==================== VIEW ROUTER ====================
+
+  function render() {
+    switch (APP.view) {
+      case "dashboard": renderDashboard(); break;
+      case "tracks": renderTracksView(); break;
+      case "subjects": renderSubjects(); break;
+      case "builder": renderBuilder(); break;
+      case "quiz": renderQuiz(); break;
+      case "results": renderResults(); break;
+      case "bank": renderBankExplorer(); break;
+      case "partb": renderPartB(); break;
+      case "resources": renderResources(); break;
+      default: renderDashboard();
+    }
+  }
+
+  // 1. OVERVIEW DASHBOARD
+  function renderDashboard() {
+    const track = getActiveTrack();
+    const trackPool = getTrackRelevantQuestions(track.trackId);
+    const trackStats = computePoolStats(trackPool);
+    const domainStats = computePoolStats(QUESTIONS_BY_TRACK[track.trackId] || []);
+    const allStats = computePoolStats(ALL_QUESTIONS);
+
+    $main.innerHTML = `
+      <section class="overview-hero">
+        <div class="panel hero-copy">
+          <div>
+            <span class="hero-eyebrow">HEC · NCEAC · VU · NSCT 2027 Examination Workbench</span>
+            <h1>Prepare for ${escapeHtml(track.name)} (${track.code})</h1>
+            <p>Select your BS computing degree to run authentic 100-MCQ HEC mock exams split into Section I Common Computing Core (75%) and Section II ${track.code} Domain Core (25%), with full explanations and Part B prompt drills.</p>
+          </div>
+
+          <div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">Active HEC degree track</div>
+            <div class="track-switcher" id="hero-track-switcher">
+              ${(DOMAIN_DATA.tracks || []).map((t) => `
+                <button class="track-pill ${t.trackId === track.trackId ? "active" : ""}" data-pick-track="${t.trackId}" type="button">
+                  <span class="track-pill-code">${t.code}</span>
+                  <span class="track-pill-name">${escapeHtml(t.short)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" id="btn-start-track-mock" type="button">
+              ${icon("play")} Start ${track.code} 100-MCQ Mock Exam
+            </button>
+            <button class="btn btn-lg" id="btn-start-domain-drill" type="button">
+              Practice ${track.code} Domain Core (${domainStats.total})
+            </button>
+          </div>
+        </div>
+
+        <!-- Signature Moment: Official 75/25 HEC Blueprint -->
+        <div class="panel blueprint-card">
+          <div>
+            <div class="blueprint-head">
+              <h2>${track.code} Official Part A Blueprint</h2>
+              <span class="meta-chip accent tabular">100 MCQs · 2 Hours</span>
+            </div>
+            <p style="margin:6px 0 14px;font-size:13.5px;color:var(--text-secondary);">No negative marking. Section I tests 10 shared computing courses; Section II tests 3 courses specific to ${escapeHtml(track.name)}.</p>
+
+            <div class="split-bar" aria-label="75 percent Common Core and 25 percent Domain Core">
+              <div class="split-seg-common"></div>
+              <div class="split-seg-domain"></div>
+            </div>
+            <div class="split-legend" style="margin-top:8px;">
+              <span><span class="status-dot" style="background:var(--text);opacity:0.35;margin-right:6px;"></span>Section I Common Core · <strong class="tabular">75%</strong></span>
+              <span><span class="status-dot" style="background:var(--accent);margin-right:6px;"></span>Section II ${track.code} Domain · <strong class="tabular">25%</strong></span>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">Section II · ${track.code} Specialized Domain Courses</div>
+            <div class="domain-course-list">
+              ${(track.courses || []).map((c) => {
+                const cStats = computePoolStats(QUESTIONS_BY_COURSE[c.id] || []);
+                return `
+                  <div class="domain-course-row">
+                    <div>
+                      <strong>${c.num}. ${escapeHtml(c.title)}</strong>
+                      <div style="font-size:12px;color:var(--text-muted);" class="tabular">${cStats.mastered}/${cStats.total} mastered</div>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn btn-sm" data-course-notes="${c.id}" type="button">Notes</button>
+                      <button class="btn btn-primary btn-sm" data-course-quiz="${c.id}" type="button">Quiz</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiet Stat Row -->
+      <section class="stats-strip">
+        <div class="stat-card">
+          <div class="stat-label">${track.code} study bank</div>
+          <div class="stat-value tabular">${trackPool.length.toLocaleString()}</div>
+          <div class="stat-sub">${COMMON_BANK.questions.length.toLocaleString()} common + ${domainStats.total} ${track.code} domain</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Mastered in ${track.code}</div>
+          <div class="stat-value tabular" style="color:var(--accent-ink)">${trackStats.mastered.toLocaleString()}</div>
+          <div class="stat-sub tabular">${trackStats.pct}% of ${track.code} bank</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Overall accuracy</div>
+          <div class="stat-value tabular">${allStats.accuracy}%</div>
+          <div class="stat-sub tabular">${allStats.attempted.toLocaleString()} of ${allStats.total.toLocaleString()} total MCQs attempted</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Review queue</div>
+          <div class="stat-value tabular">${allStats.wrong}</div>
+          <div class="stat-sub tabular">${allStats.bookmarked} saved · ${PROGRESS.history.length} tests logged</div>
+        </div>
+      </section>
+
+      <!-- Asymmetric Quick Launch Row -->
+      <section class="action-strip">
+        <div class="action-card">
+          <div>
+            <h3>Full ${track.code} Marathon</h3>
+            <p>Work through all ${trackPool.length.toLocaleString()} MCQs for ${escapeHtml(track.name)} in practice mode with instant explanations.</p>
+          </div>
+          <button class="btn btn-sm" id="act-marathon" type="button">Launch ${trackPool.length.toLocaleString()} MCQs ${icon("arrowRight")}</button>
+        </div>
+        <div class="action-card">
+          <div>
+            <h3>Part B Prompt Simulator</h3>
+            <p>30-minute locked-down editor with 6-Block Blueprint, C1–C5 rubric audit, and ${track.code} persona drills.</p>
+          </div>
+          <button class="btn btn-sm" id="act-partb" type="button">Open Part B workspace ${icon("arrowRight")}</button>
+        </div>
+        <div class="action-card">
+          <div>
+            <h3>Missed questions</h3>
+            <p>Re-test the ${allStats.wrong} question(s) answered incorrectly.</p>
+          </div>
+          <button class="btn btn-sm" id="act-wrong" type="button" ${allStats.wrong === 0 ? "disabled" : ""}>Retry ${allStats.wrong} missed</button>
+        </div>
+        <div class="action-card">
+          <div>
+            <h3>Saved bookmarks</h3>
+            <p>Review the ${allStats.bookmarked} question(s) you starred.</p>
+          </div>
+          <button class="btn btn-sm" id="act-saved" type="button" ${allStats.bookmarked === 0 ? "disabled" : ""}>Quiz ${allStats.bookmarked} saved</button>
+        </div>
+      </section>
+
+      <!-- Section I Common Core Grid -->
+      <div class="section-header">
+        <div>
+          <h2>Section I · Common Computing Core (75% · Shared across all 6 degrees)</h2>
+          <p>All 10 PDF subjects (${COMMON_BANK.questions.length.toLocaleString()} MCQs across 148 subtopics) with Quick Notes, Common Traps, Deep Dives, and Cheat Sheets.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btn-compare-tracks" type="button">Compare all 6 degree tracks</button>
+          <button class="btn btn-sm" id="btn-export-progress" type="button">${icon("download")} Export backup</button>
+          <button class="btn btn-ghost btn-sm" id="btn-reset-progress" type="button">${icon("rotate")} Reset</button>
+        </div>
+      </div>
+
+      <section class="subjects-grid">
+        ${COMMON_BANK.subjects.map((s) => {
+          const st = computePoolStats(QUESTIONS_BY_SUBJECT[s.id] || []);
+          return `
+            <article class="subject-card">
+              <div class="subject-card-head">
+                <span class="meta-chip mono">File ${s.num}</span>
+                <span class="meta-chip tabular">${s.weight}% weight</span>
+              </div>
+              <h3>${escapeHtml(s.name)}</h3>
+              <div class="subject-meta tabular">
+                <span>${s.questionCount} MCQs</span>
+                <span>${s.subtopicCount} subtopics</span>
+                <span>${st.mastered}/${st.total} mastered</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${st.pct}%"></div></div>
+              <div class="subject-actions">
+                <button class="btn btn-primary btn-sm" data-subj-practice="${s.id}" type="button">Practice</button>
+                <button class="btn btn-sm" data-subj-exam="${s.id}" type="button">Timed exam</button>
+                <button class="btn btn-ghost btn-sm" data-subj-browse="${s.id}" type="button">Notes &amp; subtopics</button>
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </section>
+
+      ${PROGRESS.history.length > 0 ? `
+        <div class="section-header" style="margin-top:32px;">
+          <div>
+            <h2>Recent test history</h2>
+            <p>Completed exams and practice runs stored locally in your browser.</p>
+          </div>
+        </div>
+        <div class="card" style="overflow-x:auto;padding:8px 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Test</th>
+                <th>Mode</th>
+                <th>Score</th>
+                <th>Accuracy</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${PROGRESS.history.slice(0, 10).map((h) => `
+                <tr>
+                  <td class="tabular mono" style="font-size:12.5px;color:var(--text-muted);">${new Date(h.date).toLocaleDateString()} ${new Date(h.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
+                  <td><strong>${escapeHtml(h.title)}</strong></td>
+                  <td><span class="meta-chip">${h.mode === "exam" ? "Exam" : "Practice"}</span></td>
+                  <td class="tabular mono">${h.correct}/${h.total}</td>
+                  <td><span class="meta-chip tabular ${h.pct >= 70 ? "success" : h.pct >= 50 ? "warning" : "danger"}">${h.pct}%</span></td>
+                  <td class="tabular mono">${formatDuration(h.durationSec)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
+    `;
+
+    // Event bindings
+    $main.querySelectorAll("[data-pick-track]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setActiveTrack(btn.dataset.pickTrack);
+        renderDashboard();
+      });
+    });
+
+    document.getElementById("btn-start-track-mock").addEventListener("click", () => startOfficialTrackMock(track.trackId));
+    document.getElementById("btn-start-domain-drill").addEventListener("click", () => startDomainTrackTest(track.trackId, "practice"));
+    document.getElementById("act-marathon").addEventListener("click", () => startTrackMarathon(track.trackId));
+    document.getElementById("act-partb").addEventListener("click", () => navigate("partb"));
+    document.getElementById("act-wrong").addEventListener("click", startWrongRetry);
+    document.getElementById("act-saved").addEventListener("click", startBookmarksQuiz);
+    document.getElementById("btn-compare-tracks").addEventListener("click", () => navigate("tracks"));
+
+    $main.querySelectorAll("[data-course-notes]").forEach((btn) => {
+      btn.addEventListener("click", () => openCourseNotesModal(btn.dataset.courseNotes));
+    });
+    $main.querySelectorAll("[data-course-quiz]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = COURSE_MAP[btn.dataset.courseQuiz];
+        startQuiz({
+          title: `${c.trackCode} · ${c.title}`,
+          subtitle: `Section II Domain Core · ${(QUESTIONS_BY_COURSE[c.id] || []).length} MCQs`,
+          questions: QUESTIONS_BY_COURSE[c.id],
+          mode: "practice",
+          timeLimitMin: 0,
+          shuffleQuestions: false,
+          shuffleOptions: true,
+        });
+      });
+    });
+
+    document.getElementById("btn-export-progress").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(PROGRESS, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "nsct-2027-progress.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Progress backup exported");
+    });
+
+    document.getElementById("btn-reset-progress").addEventListener("click", () => {
+      if (confirm("Reset all MCQ statistics, bookmarks, and test history?")) {
+        PROGRESS = { activeTrack: PROGRESS.activeTrack, qStats: {}, history: [], partBDrafts: PROGRESS.partBDrafts, partBRubric: PROGRESS.partBRubric };
+        saveProgress();
+        renderDashboard();
+        showToast("MCQ statistics cleared");
+      }
+    });
+
+    $main.querySelectorAll("[data-subj-practice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = SUBJECT_MAP[btn.dataset.subjPractice];
+        startQuiz({
+          title: `${s.short} · Section I Practice`,
+          subtitle: `File ${s.num} · ${s.questionCount} MCQs`,
+          questions: QUESTIONS_BY_SUBJECT[s.id],
+          mode: "practice",
+          timeLimitMin: 0,
+          shuffleQuestions: false,
+          shuffleOptions: true,
+        });
+      });
+    });
+
+    $main.querySelectorAll("[data-subj-exam]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = SUBJECT_MAP[btn.dataset.subjExam];
+        const pool = shuffleArray(QUESTIONS_BY_SUBJECT[s.id]);
+        const count = Math.min(50, pool.length);
+        startQuiz({
+          title: `${s.short} · Timed Exam`,
+          subtitle: `${count} random MCQs · ${count} minutes`,
+          questions: pool.slice(0, count),
+          mode: "exam",
+          timeLimitMin: count,
+          shuffleQuestions: true,
+          shuffleOptions: true,
+        });
+      });
+    });
+
+    $main.querySelectorAll("[data-subj-browse]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        APP.selectedSubjectId = btn.dataset.subjBrowse;
+        navigate("subjects");
+      });
+    });
+  }
+
+  // 2. SEPARATE HEC DEGREE TRACKS VIEW (BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS)
+  function renderTracksView() {
+    const active = getActiveTrack();
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>HEC NSCT Degree Tracks · Section II Domain Core (25%)</h1>
+          <p>Each BS computing degree shares the 75% Common Computing Core and is separately assessed on 3 discipline-specific Domain Core courses (60 specialized MCQs per degree, 360 total).</p>
+        </div>
+      </div>
+
+      <div class="tracks-grid">
+        ${(DOMAIN_DATA.tracks || []).map((t) => {
+          const isCur = t.trackId === active.trackId;
+          const dStats = computePoolStats(QUESTIONS_BY_TRACK[t.trackId] || []);
+          return `
+            <article class="track-card ${isCur ? "is-active" : ""}">
+              <div class="track-card-head">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="meta-chip accent mono">${t.code}</span>
+                    ${isCur ? `<span class="meta-chip success">Active track</span>` : ""}
+                  </div>
+                  <h3>${escapeHtml(t.name)}</h3>
+                </div>
+                <span class="meta-chip tabular">${dStats.mastered}/${dStats.total} mastered</span>
+              </div>
+
+              <div class="progress-track"><div class="progress-fill" style="width:${dStats.pct}%"></div></div>
+
+              <div class="domain-course-list">
+                ${(t.courses || []).map((c) => {
+                  const cs = computePoolStats(QUESTIONS_BY_COURSE[c.id] || []);
+                  return `
+                    <div class="domain-course-row">
+                      <div>
+                        <strong>${c.num}. ${escapeHtml(c.title)}</strong>
+                        <div style="font-size:12px;color:var(--text-muted);" class="tabular">${cs.total} MCQs · ${cs.mastered} mastered</div>
+                      </div>
+                      <div style="display:flex;gap:6px;">
+                        <button class="btn btn-sm" data-tc-notes="${c.id}" type="button">Notes</button>
+                        <button class="btn btn-sm" data-tc-quiz="${c.id}" type="button">Practice</button>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="subject-actions" style="padding-top:4px;">
+                <button class="btn btn-primary btn-sm" data-t-mock="${t.trackId}" type="button">${icon("play")} 75/25 Mock Exam</button>
+                <button class="btn btn-sm" data-t-domain="${t.trackId}" type="button">Domain Exam (60)</button>
+                ${!isCur ? `<button class="btn btn-ghost btn-sm" data-t-activate="${t.trackId}" type="button">Set as my degree</button>` : ""}
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    $main.querySelectorAll("[data-tc-notes]").forEach((b) => b.addEventListener("click", () => openCourseNotesModal(b.dataset.tcNotes)));
+    $main.querySelectorAll("[data-tc-quiz]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const c = COURSE_MAP[b.dataset.tcQuiz];
+        startQuiz({
+          title: `${c.trackCode} · ${c.title}`,
+          subtitle: `Section II Domain Core · ${(QUESTIONS_BY_COURSE[c.id] || []).length} MCQs`,
+          questions: QUESTIONS_BY_COURSE[c.id],
+          mode: "practice",
+          timeLimitMin: 0,
+          shuffleQuestions: false,
+          shuffleOptions: true,
+        });
+      });
+    });
+    $main.querySelectorAll("[data-t-mock]").forEach((b) => {
+      b.addEventListener("click", () => {
+        setActiveTrack(b.dataset.tMock);
+        startOfficialTrackMock(b.dataset.tMock);
+      });
+    });
+    $main.querySelectorAll("[data-t-domain]").forEach((b) => {
+      b.addEventListener("click", () => {
+        setActiveTrack(b.dataset.tDomain);
+        startDomainTrackTest(b.dataset.tDomain, "exam");
+      });
+    });
+    $main.querySelectorAll("[data-t-activate]").forEach((b) => {
+      b.addEventListener("click", () => {
+        setActiveTrack(b.dataset.tActivate);
+        renderTracksView();
+        showToast(`Active degree set to ${TRACK_MAP[b.dataset.tActivate].name}`);
+      });
+    });
+  }
+
+  // 3. SECTION I COMMON CORE SUBJECTS & NOTES
+  function renderSubjects() {
+    const subj = SUBJECT_MAP[APP.selectedSubjectId] || COMMON_BANK.subjects[0];
+    const sStats = computePoolStats(QUESTIONS_BY_SUBJECT[subj.id] || []);
+
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Section I · Common Computing Core Subjects &amp; Study Notes</h1>
+          <p>Shared across BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS. Read Quick Notes and Common Traps before practicing each subtopic.</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        ${COMMON_BANK.subjects.map((s) => `
+          <button class="tab-btn ${s.id === subj.id ? "active" : ""}" data-select-subj="${s.id}" type="button">
+            ${s.num}. ${escapeHtml(s.short)} (${s.questionCount})
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;gap:8px;margin-bottom:6px;">
+              <span class="meta-chip mono">File ${subj.num}</span>
+              <span class="meta-chip tabular">Common Core weight ${subj.weight}%</span>
+              <span class="meta-chip tabular">${subj.subtopicCount} subtopics</span>
+            </div>
+            <h2 style="margin:0;font-size:18px;font-weight:600;">${escapeHtml(subj.name)}</h2>
+            <p style="margin:4px 0 0;color:var(--text-secondary);font-size:13.5px;" class="tabular">
+              Mastered ${sStats.mastered} of ${sStats.total} MCQs (${sStats.pct}%) · ${sStats.wrong} in review queue
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="subj-all-practice" type="button">${icon("play")} Practice all (${subj.questionCount})</button>
+            <button class="btn" id="subj-all-exam" type="button">Full subject exam</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="subtopic-list">
+        ${subj.subtopics.map((st) => {
+          const stStats = computePoolStats(QUESTIONS_BY_SUBTOPIC[st.id] || []);
+          return `
+            <div class="subtopic-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="meta-chip mono">Subtopic ${String(st.num).padStart(2, "0")}</span>
+                <span class="meta-chip tabular ${stStats.pct === 100 ? "success" : ""}">${stStats.mastered}/${st.questionCount} mastered</span>
+              </div>
+              <h4>${escapeHtml(st.title)}</h4>
+              <div class="progress-track"><div class="progress-fill" style="width:${stStats.pct}%"></div></div>
+              <div class="subject-actions">
+                <button class="btn btn-primary btn-sm" data-sub-practice="${st.id}" type="button">Practice (${st.questionCount})</button>
+                <button class="btn btn-sm" data-sub-exam="${st.id}" type="button">Exam</button>
+                <button class="btn btn-ghost btn-sm" data-sub-notes="${st.id}" type="button">${icon("book")} Notes</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    $main.querySelectorAll("[data-select-subj]").forEach((btn) => {
+      btn.addEventListener("click", () => { APP.selectedSubjectId = btn.dataset.selectSubj; renderSubjects(); });
+    });
+    document.getElementById("subj-all-practice").addEventListener("click", () => {
+      startQuiz({
+        title: `${subj.short} · All Subtopics Practice`,
+        subtitle: `File ${subj.num} · ${subj.questionCount} MCQs`,
+        questions: QUESTIONS_BY_SUBJECT[subj.id],
+        mode: "practice",
+        timeLimitMin: 0,
+        shuffleQuestions: false,
+        shuffleOptions: true,
+      });
+    });
+    document.getElementById("subj-all-exam").addEventListener("click", () => {
+      startQuiz({
+        title: `${subj.short} · Full Exam`,
+        subtitle: `File ${subj.num} · ${subj.questionCount} MCQs`,
+        questions: QUESTIONS_BY_SUBJECT[subj.id],
+        mode: "exam",
+        timeLimitMin: Math.min(180, Math.max(20, Math.round(subj.questionCount * 0.9))),
+        shuffleQuestions: true,
+        shuffleOptions: true,
+      });
+    });
+    $main.querySelectorAll("[data-sub-practice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = SUBTOPIC_MAP[btn.dataset.subPractice];
+        startQuiz({
+          title: `${st.subjectShort} · Subtopic ${String(st.num).padStart(2, "0")}`,
+          subtitle: st.title,
+          questions: QUESTIONS_BY_SUBTOPIC[st.id],
+          mode: "practice",
+          timeLimitMin: 0,
+          shuffleQuestions: false,
+          shuffleOptions: true,
+        });
+      });
+    });
+    $main.querySelectorAll("[data-sub-exam]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = SUBTOPIC_MAP[btn.dataset.subExam];
+        startQuiz({
+          title: `${st.subjectShort} · Subtopic ${String(st.num).padStart(2, "0")} Exam`,
+          subtitle: st.title,
+          questions: QUESTIONS_BY_SUBTOPIC[st.id],
+          mode: "exam",
+          timeLimitMin: Math.max(10, st.questionCount),
+          shuffleQuestions: true,
+          shuffleOptions: true,
+        });
+      });
+    });
+    $main.querySelectorAll("[data-sub-notes]").forEach((btn) => {
+      btn.addEventListener("click", () => openSubtopicNotesModal(btn.dataset.subNotes));
+    });
+  }
+
+  // 4. CUSTOM TEST BUILDER (Common Core + All 6 Degree Domain Cores)
+  function renderBuilder() {
+    const active = getActiveTrack();
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Custom MCQ Test Builder</h1>
+          <p>Combine any Section I Common Core subjects and Section II Degree Domain courses across all ${ALL_QUESTIONS.length.toLocaleString()} MCQs.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:15px;">Section I · Common Computing Core (${COMMON_BANK.questions.length.toLocaleString()} MCQs)</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="b-sel-all" type="button">Select all</button>
+            <button class="btn btn-sm" id="b-sel-mytrack" type="button">My ${active.code} syllabus</button>
+            <button class="btn btn-sm" id="b-sel-none" type="button">Clear all</button>
+          </div>
+        </div>
+
+        <div class="subject-check-grid" id="builder-common">
+          ${COMMON_BANK.subjects.map((s) => `
+            <label class="check-chip">
+              <input type="checkbox" data-b-common="${s.id}" checked />
+              <span><strong>${s.num}. ${escapeHtml(s.short)}</strong> <small style="color:var(--text-muted)" class="tabular">(${s.questionCount})</small></span>
+            </label>
+          `).join("")}
+        </div>
+
+        <div style="margin:20px 0 12px;">
+          <strong style="font-size:15px;">Section II · Degree Domain Core Tracks (${(DOMAIN_DATA.questions || []).length} MCQs)</strong>
+        </div>
+
+        <div class="subject-check-grid" id="builder-domain">
+          ${(DOMAIN_DATA.tracks || []).map((t) => `
+            <label class="check-chip">
+              <input type="checkbox" data-b-track="${t.trackId}" ${t.trackId === active.trackId ? "checked" : ""} />
+              <span><strong>${t.code} · ${escapeHtml(t.short)}</strong> <small style="color:var(--text-muted)" class="tabular">(${(QUESTIONS_BY_TRACK[t.trackId] || []).length})</small></span>
+            </label>
+          `).join("")}
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;" />
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="b-mode">Test mode</label>
+            <select id="b-mode" class="select">
+              <option value="practice">Practice (instant answer &amp; explanation)</option>
+              <option value="exam">Exam (grade on submit)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="b-count">Question count</label>
+            <select id="b-count" class="select">
+              <option value="15">15 questions</option>
+              <option value="30">30 questions</option>
+              <option value="50" selected>50 questions</option>
+              <option value="100">100 questions</option>
+              <option value="200">200 questions</option>
+              <option value="all">All matching</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="b-timer">Countdown timer</label>
+            <select id="b-timer" class="select">
+              <option value="0">Untimed (stopwatch)</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+              <option value="120">120 minutes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="b-status">Status filter</label>
+            <select id="b-status" class="select">
+              <option value="all">All questions</option>
+              <option value="unanswered">Unanswered only</option>
+              <option value="wrong">Previously missed</option>
+              <option value="bookmarked">Saved bookmarks</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="b-qtype">Question type</label>
+            <select id="b-qtype" class="select">
+              <option value="all">All types</option>
+              <option value="conceptual">Conceptual</option>
+              <option value="scenario">Scenario-Based</option>
+              <option value="code">Code / Logic / Tracing</option>
+              <option value="calculation">Calculation</option>
+              <option value="comparison">Comparison</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Randomization</label>
+            <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;font-size:13.5px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="b-shuf-q" checked /> Shuffle questions
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="b-shuf-opt" checked /> Smart-shuffle A–D options
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div id="builder-match-count" style="font-size:14px;color:var(--text-secondary);" class="tabular"></div>
+          <button class="btn btn-primary btn-lg" id="btn-launch-custom" type="button">${icon("play")} Start custom test</button>
+        </div>
+      </div>
+    `;
+
+    function getFilteredPool() {
+      const commonIds = new Set(Array.from(document.querySelectorAll("[data-b-common]:checked")).map((i) => i.dataset.bCommon));
+      const trackIds = new Set(Array.from(document.querySelectorAll("[data-b-track]:checked")).map((i) => i.dataset.bTrack));
+      const status = document.getElementById("b-status").value;
+      const qtype = document.getElementById("b-qtype").value;
+
+      return ALL_QUESTIONS.filter((q) => {
+        if (q.section === "common" && !commonIds.has(q.subjectId)) return false;
+        if (q.section === "domain" && !trackIds.has(q.trackId)) return false;
+        const st = getQStat(q.id);
+        if (status === "unanswered" && st.attempts > 0) return false;
+        if (status === "wrong" && st.lastCorrect !== false) return false;
+        if (status === "bookmarked" && !st.bookmarked) return false;
+        if (qtype !== "all") {
+          const t = (q.type || "").toLowerCase();
+          if (qtype === "code") {
+            if (!t.includes("code") && !t.includes("logic") && !t.includes("trac") && !q.question.includes("```")) return false;
+          } else if (!t.includes(qtype)) {
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function updateMatchSummary() {
+      const pool = getFilteredPool();
+      const cntVal = document.getElementById("b-count").value;
+      const finalCnt = cntVal === "all" ? pool.length : Math.min(parseInt(cntVal, 10), pool.length);
+      document.getElementById("builder-match-count").innerHTML =
+        `Matching pool: <strong>${pool.length.toLocaleString()}</strong> MCQs · Launching <strong>${finalCnt.toLocaleString()}</strong>`;
+      document.getElementById("btn-launch-custom").disabled = finalCnt === 0;
+    }
+
+    document.getElementById("b-sel-all").addEventListener("click", () => {
+      document.querySelectorAll("[data-b-common], [data-b-track]").forEach((i) => (i.checked = true));
+      updateMatchSummary();
+    });
+    document.getElementById("b-sel-none").addEventListener("click", () => {
+      document.querySelectorAll("[data-b-common], [data-b-track]").forEach((i) => (i.checked = false));
+      updateMatchSummary();
+    });
+    document.getElementById("b-sel-mytrack").addEventListener("click", () => {
+      document.querySelectorAll("[data-b-common]").forEach((i) => (i.checked = true));
+      document.querySelectorAll("[data-b-track]").forEach((i) => (i.checked = i.dataset.bTrack === active.trackId));
+      updateMatchSummary();
+    });
+    ["builder-common", "builder-domain", "b-count", "b-status", "b-qtype"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", updateMatchSummary);
+    });
+
+    document.getElementById("btn-launch-custom").addEventListener("click", () => {
+      const pool = getFilteredPool();
+      const shufQ = document.getElementById("b-shuf-q").checked;
+      const shufOpt = document.getElementById("b-shuf-opt").checked;
+      const mode = document.getElementById("b-mode").value;
+      const timer = parseInt(document.getElementById("b-timer").value, 10);
+      const cntVal = document.getElementById("b-count").value;
+      const ordered = shufQ ? shuffleArray(pool) : pool.slice();
+      const picked = cntVal === "all" ? ordered : ordered.slice(0, parseInt(cntVal, 10));
+
+      startQuiz({
+        title: "Custom NSCT MCQ Test",
+        subtitle: `${picked.length} MCQs · ${mode === "exam" ? "Exam mode" : "Practice mode"}`,
+        questions: picked,
+        mode,
+        timeLimitMin: timer,
+        shuffleQuestions: false,
+        shuffleOptions: shufOpt,
+      });
+    });
+
+    updateMatchSummary();
+  }
+
+  // 5. ACTIVE QUIZ ARENA (Moment 2: Distraction-free Exam Sheet)
+  function renderQuiz() {
+    const qz = APP.quiz;
+    if (!qz) return navigate("dashboard");
+
+    const item = qz.items[qz.index];
+    const q = item.q;
+    const qStat = getQStat(q.id);
+    const total = qz.items.length;
+    const answeredCount = qz.items.filter((i) => i.selected !== null).length;
+    const flaggedCount = qz.items.filter((i) => i.flagged).length;
+
+    const PAL_SIZE = 100;
+    const totalPalPages = Math.ceil(total / PAL_SIZE);
+    qz.palettePage = Math.floor(qz.index / PAL_SIZE);
+    const palStart = qz.palettePage * PAL_SIZE;
+    const palEnd = Math.min(total, palStart + PAL_SIZE);
+
+    const timerText = qz.timeLimitSec > 0 ? formatDuration(qz.remainingSec) : formatDuration(qz.elapsedSec);
+    const timerWarn = qz.timeLimitSec > 0 && qz.remainingSec <= 300;
+    const showFeedback = qz.mode === "practice" && item.selected !== null;
+
+    $main.innerHTML = `
+      <div class="quiz-topbar">
+        <div class="quiz-title-wrap">
+          <strong>${escapeHtml(qz.title)}</strong>
+          <span class="meta-chip ${qz.mode === "exam" ? "warning" : "accent"}">${qz.mode === "exam" ? "Exam mode" : "Practice mode"}</span>
+          <span class="meta-chip tabular mono">Q ${qz.index + 1}/${total}</span>
+          <span class="meta-chip tabular mono">${answeredCount} answered</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="timer-pill ${timerWarn ? "warning" : ""}" id="quiz-timer-pill">
+            ${icon("clock")} <span id="quiz-timer-text" class="tabular">${timerText}</span>
+          </span>
+          <button class="btn btn-primary btn-sm" id="btn-submit-quiz" type="button">Finish &amp; submit</button>
+          <button class="btn btn-ghost btn-sm" id="btn-exit-quiz" type="button">Exit</button>
+        </div>
+      </div>
+
+      <div class="quiz-layout">
+        <div class="question-card">
+          <div class="q-meta-bar">
+            <div class="q-meta-left">
+              <span class="meta-chip ${q.section === "domain" ? "accent" : ""}">${escapeHtml(q.sectionLabel)}</span>
+              <span class="meta-chip">${escapeHtml(q.groupTitle)}</span>
+              ${q.section === "common" ? `<span class="meta-chip">Subtopic ${String(q.subtopicNum).padStart(2, "0")}: ${escapeHtml(q.subtopicTitle)}</span>` : ""}
+              ${q.type ? `<span class="meta-chip">${escapeHtml(q.type)}</span>` : ""}
+            </div>
+            <div class="q-meta-right">
+              ${qz.mode === "practice" ? `<button class="btn btn-ghost btn-sm" id="btn-q-notes" type="button">${icon("book")} Notes</button>` : ""}
+              <button class="btn btn-sm ${item.flagged ? "warning" : ""}" id="btn-q-flag" type="button" title="Flag for review">
+                ${icon("flag")} ${item.flagged ? "Flagged" : "Flag"}
+              </button>
+              <button class="btn btn-sm" id="btn-q-bookmark" type="button" title="Save bookmark">
+                ${qStat.bookmarked ? icon("bookmarkFilled") : icon("bookmark")} ${qStat.bookmarked ? "Saved" : "Save"}
+              </button>
+            </div>
+          </div>
+
+          <div class="q-stem">${renderRichText(q.question)}</div>
+
+          <div class="options-list">
+            ${["A", "B", "C", "D"].map((letter) => {
+              let cls = "option-btn";
+              if (showFeedback) {
+                if (letter === item.answer) cls += " correct";
+                else if (letter === item.selected) cls += " wrong";
+              } else if (item.selected === letter) {
+                cls += " selected";
+              }
+              return `
+                <button class="${cls}" data-opt="${letter}" type="button" ${showFeedback ? "disabled" : ""}>
+                  <span class="opt-letter">${letter}</span>
+                  <span class="opt-body">${renderRichText(item.options[letter])}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${showFeedback ? `
+            <div class="explanation-box ${item.selected === item.answer ? "is-correct" : "is-wrong"}">
+              <div class="explanation-title" style="color:${item.selected === item.answer ? "var(--success)" : "var(--danger)"}">
+                ${item.selected === item.answer ? icon("check") + " Correct answer" : icon("xCircle") + ` Incorrect — correct option is ${item.answer}`}
+              </div>
+              <div class="explanation-text">${renderRichText(q.explanation)}</div>
+            </div>
+          ` : ""}
+
+          <div class="q-footer">
+            <div style="display:flex;gap:8px;">
+              <button class="btn" id="btn-prev-q" type="button" ${qz.index === 0 ? "disabled" : ""}>${icon("arrowLeft")} Previous</button>
+              ${qz.index < total - 1
+                ? `<button class="btn btn-primary" id="btn-next-q" type="button">Next ${icon("arrowRight")}</button>`
+                : `<button class="btn btn-primary" id="btn-finish-last" type="button">${icon("check")} Submit test</button>`}
+            </div>
+            <div class="kbd-bar">
+              <span class="kbd-group"><kbd class="keycap">A</kbd>–<kbd class="keycap">D</kbd> answer</span>
+              <span class="kbd-group"><kbd class="keycap">←</kbd><kbd class="keycap">→</kbd> step</span>
+              <span class="kbd-group"><kbd class="keycap">F</kbd> flag</span>
+              <span class="kbd-group"><kbd class="keycap">S</kbd> save</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="palette-card">
+          <div class="palette-head">
+            <h4>Question navigator</h4>
+            <span class="meta-chip tabular">${flaggedCount} flagged</span>
+          </div>
+          <div class="palette-legend">
+            <span><span class="status-dot" style="background:var(--accent);margin-right:6px;"></span>Answered</span>
+            <span><span class="status-dot" style="background:var(--warning);margin-right:6px;"></span>Flagged</span>
+            ${qz.mode === "practice" ? `
+              <span><span class="status-dot" style="background:var(--success);margin-right:6px;"></span>Correct</span>
+              <span><span class="status-dot" style="background:var(--danger);margin-right:6px;"></span>Incorrect</span>
+            ` : ""}
+          </div>
+
+          ${totalPalPages > 1 ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px;">
+              <button class="btn btn-sm" id="pal-prev-page" type="button" ${qz.palettePage === 0 ? "disabled" : ""}>${icon("arrowLeft")}</button>
+              <span style="font-size:12.5px;" class="tabular mono">${palStart + 1}–${palEnd} / ${total}</span>
+              <button class="btn btn-sm" id="pal-next-page" type="button" ${qz.palettePage >= totalPalPages - 1 ? "disabled" : ""}>${icon("arrowRight")}</button>
+            </div>
+          ` : ""}
+
+          <div class="palette-grid">
+            ${Array.from({ length: palEnd - palStart }, (_, offset) => {
+              const i = palStart + offset;
+              const it = qz.items[i];
+              let cls = "pal-cell";
+              if (i === qz.index) cls += " current";
+              if (it.flagged) cls += " flagged";
+              if (it.selected !== null) {
+                if (qz.mode === "practice") {
+                  cls += it.selected === it.answer ? " correct" : " wrong";
+                } else {
+                  cls += " answered";
+                }
+              }
+              return `<button class="${cls}" data-jump="${i}" type="button">${i + 1}</button>`;
+            }).join("")}
+          </div>
+        </aside>
+      </div>
+    `;
+
+    $main.querySelectorAll("[data-opt]").forEach((btn) => btn.addEventListener("click", () => selectOption(btn.dataset.opt)));
+    document.getElementById("btn-prev-q").addEventListener("click", () => { if (qz.index > 0) { qz.index--; renderQuiz(); } });
+    const nextBtn = document.getElementById("btn-next-q");
+    if (nextBtn) nextBtn.addEventListener("click", () => { qz.index++; renderQuiz(); });
+    const finLast = document.getElementById("btn-finish-last");
+    if (finLast) finLast.addEventListener("click", () => submitQuiz(false));
+    document.getElementById("btn-submit-quiz").addEventListener("click", () => submitQuiz(false));
+    document.getElementById("btn-exit-quiz").addEventListener("click", () => navigate("dashboard"));
+
+    document.getElementById("btn-q-flag").addEventListener("click", () => { item.flagged = !item.flagged; renderQuiz(); });
+    document.getElementById("btn-q-bookmark").addEventListener("click", () => {
+      const saved = toggleBookmark(q.id);
+      showToast(saved ? "Question saved to bookmarks" : "Removed from bookmarks");
+      renderQuiz();
+    });
+    const notesBtn = document.getElementById("btn-q-notes");
+    if (notesBtn) notesBtn.addEventListener("click", () => openSubtopicNotesModal(q.subtopicId));
+
+    $main.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => { qz.index = parseInt(btn.dataset.jump, 10); renderQuiz(); });
+    });
+    const palPrev = document.getElementById("pal-prev-page");
+    if (palPrev) palPrev.addEventListener("click", () => { qz.index = Math.max(0, (qz.palettePage - 1) * PAL_SIZE); renderQuiz(); });
+    const palNext = document.getElementById("pal-next-page");
+    if (palNext) palNext.addEventListener("click", () => { qz.index = Math.min(total - 1, (qz.palettePage + 1) * PAL_SIZE); renderQuiz(); });
+  }
+
+  function selectOption(letter) {
+    const qz = APP.quiz;
+    if (!qz || qz.submitted) return;
+    const item = qz.items[qz.index];
+    if (qz.mode === "practice" && item.selected !== null) return;
+    item.selected = letter;
+    if (qz.mode === "practice") recordAnswerStat(item.q.id, letter === item.answer);
+    renderQuiz();
+  }
+
+  // Keyboard Shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (APP.view !== "quiz" || !APP.quiz || APP.quiz.submitted) return;
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (!$modalBackdrop.classList.contains("hidden")) {
+      if (e.key === "Escape") closeModal();
+      return;
+    }
+    const key = e.key.toLowerCase();
+    const map = { a: "A", b: "B", c: "C", d: "D", "1": "A", "2": "B", "3": "C", "4": "D" };
+    if (map[key]) {
+      e.preventDefault();
+      selectOption(map[key]);
+    } else if (e.key === "ArrowRight") {
+      if (APP.quiz.index < APP.quiz.items.length - 1) { APP.quiz.index++; renderQuiz(); }
+    } else if (e.key === "ArrowLeft") {
+      if (APP.quiz.index > 0) { APP.quiz.index--; renderQuiz(); }
+    } else if (key === "f") {
+      APP.quiz.items[APP.quiz.index].flagged = !APP.quiz.items[APP.quiz.index].flagged;
+      renderQuiz();
+    } else if (key === "s") {
+      const q = APP.quiz.items[APP.quiz.index].q;
+      const saved = toggleBookmark(q.id);
+      showToast(saved ? "Question saved to bookmarks" : "Removed from bookmarks");
+      renderQuiz();
+    }
+  });
+
+  // 6. RESULTS & SECTION I / SECTION II ANALYTICS
+  function renderResults() {
+    const r = APP.lastResult;
+    if (!r) return navigate("dashboard");
+
+    const filteredItems = r.items.map((it, idx) => ({ it, idx })).filter(({ it }) => {
+      if (APP.reviewFilter === "wrong") return it.selected !== null && it.selected !== it.answer;
+      if (APP.reviewFilter === "correct") return it.selected === it.answer;
+      if (APP.reviewFilter === "skipped") return it.selected === null;
+      if (APP.reviewFilter === "flagged") return it.flagged;
+      return true;
+    });
+
+    const cPct = r.secStats.common.total ? Math.round((r.secStats.common.correct / r.secStats.common.total) * 100) : null;
+    const dPct = r.secStats.domain.total ? Math.round((r.secStats.domain.correct / r.secStats.domain.total) * 100) : null;
+
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Test results &amp; answer review</h1>
+          <p>${escapeHtml(r.title)} · ${escapeHtml(r.subtitle)}</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${r.wrong > 0 ? `<button class="btn btn-primary" id="btn-retry-wrong-now" type="button">Retry ${r.wrong} missed</button>` : ""}
+          <button class="btn" id="btn-res-home" type="button">Back to overview</button>
+        </div>
+      </div>
+
+      <div class="results-top">
+        <div class="panel score-summary">
+          <div class="score-figure ${r.pct < 50 ? "low" : ""} tabular">${r.pct}%</div>
+          <div>
+            <h3 style="margin:0 0 8px;font-size:17px;font-weight:600;">
+              ${r.pct >= 80 ? "Strong exam readiness" : r.pct >= 65 ? "Solid baseline — review missed items" : "Targeted revision recommended"}
+            </h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="meta-chip success tabular">${r.correct} correct</span>
+              <span class="meta-chip danger tabular">${r.wrong} incorrect</span>
+              <span class="meta-chip tabular">${r.skipped} skipped</span>
+              <span class="meta-chip mono tabular">${formatDuration(r.durationSec)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">HEC section breakdown</div>
+          <div class="section-split-grid">
+            <div class="section-score-tile">
+              <div style="font-size:12.5px;color:var(--text-muted);">Section I · Common Core</div>
+              <div style="font-size:22px;font-weight:600;margin-top:4px;" class="tabular mono">
+                ${r.secStats.common.total ? `${r.secStats.common.correct}/${r.secStats.common.total} (${cPct}%)` : "—"}
+              </div>
+            </div>
+            <div class="section-score-tile">
+              <div style="font-size:12.5px;color:var(--text-muted);">Section II · Domain Core</div>
+              <div style="font-size:22px;font-weight:600;margin-top:4px;color:var(--accent-ink);" class="tabular mono">
+                ${r.secStats.domain.total ? `${r.secStats.domain.correct}/${r.secStats.domain.total} (${dPct}%)` : "—"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:24px;">
+        <h3 style="margin:0 0 12px;font-size:15px;font-weight:600;">Subject &amp; course breakdown</h3>
+        ${r.groups.map((row) => {
+          const p = row.total ? Math.round((row.correct / row.total) * 100) : 0;
+          return `
+            <div class="breakdown-row">
+              <span><strong>${escapeHtml(row.label)}</strong></span>
+              <div class="progress-track"><div class="progress-fill" style="width:${p}%"></div></div>
+              <span class="tabular mono" style="text-align:right;">${row.correct}/${row.total} (${p}%)</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="section-header">
+        <div><h2>Question review (${filteredItems.length})</h2></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn ${APP.reviewFilter === "all" ? "active" : ""}" data-rf="all" type="button">All (${r.total})</button>
+        <button class="tab-btn ${APP.reviewFilter === "wrong" ? "active" : ""}" data-rf="wrong" type="button">Incorrect (${r.wrong})</button>
+        <button class="tab-btn ${APP.reviewFilter === "correct" ? "active" : ""}" data-rf="correct" type="button">Correct (${r.correct})</button>
+        <button class="tab-btn ${APP.reviewFilter === "skipped" ? "active" : ""}" data-rf="skipped" type="button">Skipped (${r.skipped})</button>
+        <button class="tab-btn ${APP.reviewFilter === "flagged" ? "active" : ""}" data-rf="flagged" type="button">Flagged (${r.items.filter((i) => i.flagged).length})</button>
+      </div>
+
+      <div>
+        ${filteredItems.length === 0 ? `<div class="card" style="text-align:center;color:var(--text-muted);">No questions in this filter.</div>` : ""}
+        ${filteredItems.slice(0, 200).map(({ it, idx }) => {
+          const isCorrect = it.selected === it.answer;
+          const isSkipped = it.selected === null;
+          const cls = isSkipped ? "rev-skipped" : isCorrect ? "rev-correct" : "rev-wrong";
+          return `
+            <div class="review-item ${cls}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <strong class="mono">#${idx + 1}</strong>
+                  <span class="meta-chip ${it.q.section === "domain" ? "accent" : ""}">${escapeHtml(it.q.sectionLabel)}</span>
+                  <span class="meta-chip">${escapeHtml(it.q.groupTitle)}</span>
+                  ${it.flagged ? `<span class="meta-chip warning">Flagged</span>` : ""}
+                </div>
+                <span class="meta-chip ${isSkipped ? "" : isCorrect ? "success" : "danger"}">
+                  ${isSkipped ? "Skipped" : isCorrect ? "Correct" : `Selected ${it.selected} · Answer ${it.answer}`}
+                </span>
+              </div>
+              <div class="q-stem" style="font-size:14.5px;margin-bottom:12px;">${renderRichText(it.q.question)}</div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;margin-bottom:10px;">
+                ${["A", "B", "C", "D"].map((k) => {
+                  const isAns = k === it.answer;
+                  const isUser = k === it.selected;
+                  let style = "padding:8px 12px;border-radius:6px;border:1px solid var(--border);";
+                  if (isAns) style = "padding:8px 12px;border-radius:6px;border:1px solid var(--success-border);background:var(--success-soft);font-weight:500;";
+                  else if (isUser) style = "padding:8px 12px;border-radius:6px;border:1px solid var(--danger-border);background:var(--danger-soft);";
+                  return `<div style="${style}"><strong class="mono">${k})</strong> ${formatInline(it.options[k])}</div>`;
+                }).join("")}
+              </div>
+              <div class="explanation-box" style="margin-top:8px;padding:12px 14px;">
+                <div class="explanation-text"><strong>Explanation:</strong> ${renderRichText(it.q.explanation)}</div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    document.getElementById("btn-res-home").addEventListener("click", () => navigate("dashboard"));
+    const retryBtn = document.getElementById("btn-retry-wrong-now");
+    if (retryBtn) {
+      retryBtn.addEventListener("click", () => {
+        const wrongQs = r.items.filter((i) => i.selected !== null && i.selected !== i.answer).map((i) => i.q);
+        startQuiz({
+          title: `${r.title} · Retry Missed`,
+          subtitle: `${wrongQs.length} missed MCQs`,
+          questions: wrongQs,
+          mode: "practice",
+          timeLimitMin: 0,
+          shuffleQuestions: true,
+          shuffleOptions: true,
+        });
+      });
+    }
+    $main.querySelectorAll("[data-rf]").forEach((btn) => {
+      btn.addEventListener("click", () => { APP.reviewFilter = btn.dataset.rf; renderResults(); });
+    });
+  }
+
+  // 7. COMPLETE MCQ BANK EXPLORER (All 2,524 MCQs)
+  function renderBankExplorer() {
+    const query = APP.bankSearch.trim().toLowerCase();
+    const filtered = ALL_QUESTIONS.filter((q) => {
+      if (APP.bankSection !== "all" && q.section !== APP.bankSection) return false;
+      if (APP.bankFilterId !== "all") {
+        if (q.section === "common" && q.subjectId !== APP.bankFilterId) return false;
+        if (q.section === "domain" && q.trackId !== APP.bankFilterId) return false;
+      }
+      const st = getQStat(q.id);
+      if (APP.bankStatus === "wrong" && st.lastCorrect !== false) return false;
+      if (APP.bankStatus === "bookmarked" && !st.bookmarked) return false;
+      if (APP.bankStatus === "mastered" && st.lastCorrect !== true) return false;
+      if (APP.bankStatus === "unanswered" && st.attempts > 0) return false;
+      if (query) {
+        const hay = `${q.question} ${q.options.A} ${q.options.B} ${q.options.C} ${q.options.D} ${q.explanation} ${q.subtopicTitle} ${q.groupTitle}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    const PAGE_SIZE = 25;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (APP.bankPage > totalPages) APP.bankPage = 1;
+    const start = (APP.bankPage - 1) * PAGE_SIZE;
+    const slice = filtered.slice(start, start + PAGE_SIZE);
+
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Complete MCQ Bank (${ALL_QUESTIONS.length.toLocaleString()} questions)</h1>
+          <p>Search across all 10 Section I Common Core subjects and all 6 Section II HEC Degree Tracks.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-quiz-filtered" type="button" ${filtered.length === 0 ? "disabled" : ""}>
+          ${icon("play")} Quiz filtered (${filtered.length.toLocaleString()})
+        </button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="exp-search">Search questions &amp; explanations</label>
+            <input id="exp-search" class="input" type="text" placeholder="Search keyword" value="${escapeHtml(APP.bankSearch)}" />
+          </div>
+          <div class="form-group">
+            <label for="exp-section">HEC section</label>
+            <select id="exp-section" class="select">
+              <option value="all" ${APP.bankSection === "all" ? "selected" : ""}>All sections (${ALL_QUESTIONS.length})</option>
+              <option value="common" ${APP.bankSection === "common" ? "selected" : ""}>Section I · Common Core (${COMMON_BANK.questions.length})</option>
+              <option value="domain" ${APP.bankSection === "domain" ? "selected" : ""}>Section II · Domain Core (${(DOMAIN_DATA.questions || []).length})</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="exp-filter">Subject or degree track</label>
+            <select id="exp-filter" class="select">
+              <option value="all">All subjects &amp; degrees</option>
+              <optgroup label="Section II · Degree Tracks">
+                ${(DOMAIN_DATA.tracks || []).map((t) => `<option value="${t.trackId}" ${APP.bankFilterId === t.trackId ? "selected" : ""}>${t.code} · ${escapeHtml(t.name)} (${(QUESTIONS_BY_TRACK[t.trackId] || []).length})</option>`).join("")}
+              </optgroup>
+              <optgroup label="Section I · Common Core">
+                ${COMMON_BANK.subjects.map((s) => `<option value="${s.id}" ${APP.bankFilterId === s.id ? "selected" : ""}>${s.num}. ${escapeHtml(s.short)} (${s.questionCount})</option>`).join("")}
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="exp-status">Status</label>
+            <select id="exp-status" class="select">
+              <option value="all" ${APP.bankStatus === "all" ? "selected" : ""}>All</option>
+              <option value="unanswered" ${APP.bankStatus === "unanswered" ? "selected" : ""}>Unanswered</option>
+              <option value="mastered" ${APP.bankStatus === "mastered" ? "selected" : ""}>Mastered</option>
+              <option value="wrong" ${APP.bankStatus === "wrong" ? "selected" : ""}>Incorrect</option>
+              <option value="bookmarked" ${APP.bankStatus === "bookmarked" ? "selected" : ""}>Saved</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;">
+            <input type="checkbox" id="exp-show-ans" ${APP.bankShowAnswers ? "checked" : ""} /> Show answers &amp; explanations inline
+          </label>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px;color:var(--text-secondary);">
+        <span class="tabular">Showing <strong>${filtered.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, filtered.length)}</strong> of <strong>${filtered.length.toLocaleString()}</strong></span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn btn-sm" id="exp-prev" type="button" ${APP.bankPage <= 1 ? "disabled" : ""}>${icon("arrowLeft")} Prev</button>
+          <span class="tabular mono">Page ${APP.bankPage}/${totalPages}</span>
+          <button class="btn btn-sm" id="exp-next" type="button" ${APP.bankPage >= totalPages ? "disabled" : ""}>Next ${icon("arrowRight")}</button>
+        </div>
+      </div>
+
+      ${slice.map((q) => {
+        const st = getQStat(q.id);
+        return `
+          <div class="review-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="meta-chip ${q.section === "domain" ? "accent" : ""}">${escapeHtml(q.sectionLabel)}</span>
+                <span class="meta-chip">${escapeHtml(q.groupTitle)}</span>
+                ${q.type ? `<span class="meta-chip">${escapeHtml(q.type)}</span>` : ""}
+              </div>
+              <button class="btn btn-sm" data-exp-bm="${q.id}" type="button">
+                ${st.bookmarked ? icon("bookmarkFilled") : icon("bookmark")} ${st.bookmarked ? "Saved" : "Save"}
+              </button>
+            </div>
+            <div class="q-stem" style="font-size:14.5px;margin-bottom:10px;">${renderRichText(q.question)}</div>
+            <div style="display:grid;gap:6px;font-size:14px;">
+              ${["A", "B", "C", "D"].map((k) => {
+                const isAns = APP.bankShowAnswers && k === q.answer;
+                const style = isAns
+                  ? "padding:8px 12px;border-radius:6px;border:1px solid var(--success-border);background:var(--success-soft);font-weight:500;"
+                  : "padding:8px 12px;border-radius:6px;border:1px solid var(--border);";
+                return `<div style="${style}"><strong class="mono">${k})</strong> ${formatInline(q.options[k])}</div>`;
+              }).join("")}
+            </div>
+            ${APP.bankShowAnswers ? `
+              <div class="explanation-box" style="margin-top:10px;padding:12px 14px;">
+                <div class="explanation-text"><strong>Answer ${q.answer}:</strong> ${renderRichText(q.explanation)}</div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}
+    `;
+
+    const searchInput = document.getElementById("exp-search");
+    let debounce = null;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => {
+        APP.bankSearch = searchInput.value;
+        APP.bankPage = 1;
+        renderBankExplorer();
+        const el = document.getElementById("exp-search");
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      }, 220);
+    });
+    document.getElementById("exp-section").addEventListener("change", (e) => {
+      APP.bankSection = e.target.value; APP.bankPage = 1; renderBankExplorer();
+    });
+    document.getElementById("exp-filter").addEventListener("change", (e) => {
+      APP.bankFilterId = e.target.value; APP.bankPage = 1; renderBankExplorer();
+    });
+    document.getElementById("exp-status").addEventListener("change", (e) => {
+      APP.bankStatus = e.target.value; APP.bankPage = 1; renderBankExplorer();
+    });
+    document.getElementById("exp-show-ans").addEventListener("change", (e) => {
+      APP.bankShowAnswers = e.target.checked; renderBankExplorer();
+    });
+    document.getElementById("exp-prev").addEventListener("click", () => {
+      if (APP.bankPage > 1) { APP.bankPage--; renderBankExplorer(); window.scrollTo(0, 0); }
+    });
+    document.getElementById("exp-next").addEventListener("click", () => {
+      if (APP.bankPage < totalPages) { APP.bankPage++; renderBankExplorer(); window.scrollTo(0, 0); }
+    });
+    document.getElementById("btn-quiz-filtered").addEventListener("click", () => {
+      startQuiz({
+        title: query ? `Search Quiz · "${APP.bankSearch}"` : "Filtered Bank Quiz",
+        subtitle: `${filtered.length} matching MCQs`,
+        questions: filtered,
+        mode: "practice",
+        timeLimitMin: 0,
+        shuffleQuestions: true,
+        shuffleOptions: true,
+      });
+    });
+    $main.querySelectorAll("[data-exp-bm]").forEach((btn) => {
+      btn.addEventListener("click", () => { toggleBookmark(btn.dataset.expBm); renderBankExplorer(); });
+    });
+  }
+
+  // 8. PART B: AI PROMPT-WRITING SIMULATOR (Adapted to Active Degree Track)
+  function countWords(str) {
+    const t = (str || "").trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  function renderPartB() {
+    const track = getActiveTrack();
+    const drill = (PART_B.drills || []).find((d) => d.id === APP.partBDrillId) || PART_B.drills[0];
+    const draft = PROGRESS.partBDrafts[drill.id] || "";
+    const words = countWords(draft);
+    const rubricState = PROGRESS.partBRubric[drill.id] || {};
+    const estScore = (PART_B.rubric || []).reduce((acc, r) => acc + (rubricState[r.code] ? r.maxMarks : 0), 0);
+
+    let wordCls = "warning";
+    let wordHint = "Target 300–600 words (sweet spot 400–520)";
+    if (words >= 400 && words <= 520) { wordCls = "success"; wordHint = "Within ideal 400–520 word range"; }
+    else if (words >= 300 && words <= 600) { wordCls = "accent"; wordHint = "Within 300–600 word target"; }
+    else if (words > 600) { wordCls = "danger"; wordHint = "Over 600-word soft target"; }
+
+    const personalizedBlueprint = (PART_B.blueprint || "").replace(
+      "[domain + systems architect]",
+      `senior systems architect advising a ${track.partBPersona || track.name + " graduate"}`
+    );
+
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Part B · AI Prompt-Writing Simulator (${track.code})</h1>
+          <p>30 minutes · 100 marks · Locked-down plain-text workspace with C1–C5 rubric audit and 6-Block Blueprint.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="timer-pill ${APP.partBTimerSec <= 300 ? "warning" : ""}" id="partb-timer">
+            ${icon("clock")} <span id="partb-timer-text" class="tabular">${formatDuration(APP.partBTimerSec)}</span>
+          </span>
+          <button class="btn btn-primary btn-sm" id="pb-timer-toggle" type="button">${APP.partBTimerRunning ? "Pause timer" : "Start 30-min timer"}</button>
+          <button class="btn btn-sm" id="pb-timer-reset" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        ${(PART_B.drills || []).map((d) => `
+          <button class="tab-btn ${d.id === drill.id ? "active" : ""}" data-pb-drill="${d.id}" type="button">
+            Drill ${d.num}: ${escapeHtml(d.focus)}
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="partb-grid">
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <span class="meta-chip accent" style="margin-bottom:8px;">Drill ${drill.num} · ${escapeHtml(drill.focus)} · ${track.code} Perspective</span>
+            <h3 style="margin:0 0 8px;font-size:16px;font-weight:600;">${escapeHtml(drill.title)}</h3>
+            <p style="margin:0;color:var(--text-secondary);font-size:14px;">${escapeHtml(drill.scenario)}</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <strong style="font-size:14px;">Plain-text exam editor</strong>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm" id="pb-insert-bp" type="button">Insert ${track.code} 6-Block Blueprint</button>
+                <button class="btn btn-ghost btn-sm" id="pb-clear-draft" type="button">Clear</button>
+              </div>
+            </div>
+            <textarea id="pb-editor" class="textarea prompt-editor" placeholder="Write your structured 400–520 word AI prompt as a ${escapeHtml(track.name)} graduate">${escapeHtml(draft)}</textarea>
+            <div class="word-meter">
+              <span class="meta-chip ${wordCls} tabular mono" id="pb-word-badge">${words} words</span>
+              <span style="color:var(--text-muted);" id="pb-word-hint">${wordHint}</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong style="font-size:14px;">C1–C5 self-check rubric</strong>
+              <span class="meta-chip ${estScore >= 80 ? "success" : "accent"} tabular mono">${estScore} / 100</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${(PART_B.rubric || []).map((r) => `
+                <label class="check-chip" style="align-items:flex-start;">
+                  <input type="checkbox" data-pb-rubric="${r.code}" ${rubricState[r.code] ? "checked" : ""} style="margin-top:4px;" />
+                  <span>
+                    <strong>${r.code}: ${escapeHtml(r.name)} (${r.marks} marks)</strong><br/>
+                    <small style="color:var(--text-secondary);">${escapeHtml(r.details)}</small>
+                  </span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tabs">
+            <button class="tab-btn ${APP.partBTab === "blueprint" ? "active" : ""}" data-pb-tab="blueprint" type="button">6-Block Blueprint</button>
+            <button class="tab-btn ${APP.partBTab === "keypoints" ? "active" : ""}" data-pb-tab="keypoints" type="button">Drill key points</button>
+            <button class="tab-btn ${APP.partBTab === "worked" ? "active" : ""}" data-pb-tab="worked" type="button">Sailaab Alert (95/100)</button>
+            <button class="tab-btn ${APP.partBTab === "cheat" ? "active" : ""}" data-pb-tab="cheat" type="button">Cheat sheet</button>
+          </div>
+
+          <div>
+            ${APP.partBTab === "blueprint" ? `
+              <p style="margin-top:0;font-size:13.5px;color:var(--text-secondary);"><strong>30-minute time allocation</strong></p>
+              <ul class="notes-list" style="margin-bottom:16px;font-size:13.5px;">
+                ${(PART_B.timeStrategy || []).map((t) => `<li><strong>${escapeHtml(t.range)} (${escapeHtml(t.phase)}):</strong> ${escapeHtml(t.desc)}</li>`).join("")}
+              </ul>
+              <pre class="code-block" style="white-space:pre-wrap;">${escapeHtml(personalizedBlueprint)}</pre>
+            ` : APP.partBTab === "keypoints" ? `
+              <h4 style="margin:0 0 10px;font-weight:600;">Required points for Drill ${drill.num}</h4>
+              <ul class="notes-list">${drill.checklist.map((c) => `<li>${formatInline(c)}</li>`).join("")}</ul>
+            ` : APP.partBTab === "worked" ? `
+              <h4 style="margin:0 0 6px;font-weight:600;">${escapeHtml(PART_B.workedExample.title)}</h4>
+              <p style="font-size:13.5px;color:var(--text-secondary);">${escapeHtml(PART_B.workedExample.scenario)}</p>
+              <div class="explanation-box is-wrong" style="margin:12px 0;">
+                <div class="explanation-title" style="color:var(--danger);">Weak prompt (~25/100)</div>
+                <p style="margin:0 0 6px;font-size:13.5px;">${escapeHtml(PART_B.workedExample.weakPrompt)}</p>
+                <small style="color:var(--text-secondary);">${escapeHtml(PART_B.workedExample.weakReason)}</small>
+              </div>
+              <div style="margin-top:12px;">
+                <strong style="color:var(--success);display:block;margin-bottom:8px;font-size:13.5px;">Model high-scoring prompt (95/100 across C1–C5)</strong>
+                <pre class="code-block" style="white-space:pre-wrap;font-size:12.5px;">${escapeHtml(PART_B.workedExample.strongPrompt)}</pre>
+              </div>
+            ` : `
+              <h4 style="margin:0 0 8px;font-weight:600;">Common traps</h4>
+              <ul class="notes-list" style="margin-bottom:16px;">${(PART_B.traps || []).map((t) => `<li>${formatInline(t)}</li>`).join("")}</ul>
+              <h4 style="margin:0 0 8px;font-weight:600;">Revision cheat sheet</h4>
+              <ul class="notes-list">${(PART_B.cheatSheet || []).map((c) => `<li>${formatInline(c)}</li>`).join("")}</ul>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+
+    $main.querySelectorAll("[data-pb-drill]").forEach((b) => b.addEventListener("click", () => { APP.partBDrillId = b.dataset.pbDrill; renderPartB(); }));
+    $main.querySelectorAll("[data-pb-tab]").forEach((b) => b.addEventListener("click", () => { APP.partBTab = b.dataset.pbTab; renderPartB(); }));
+
+    const editor = document.getElementById("pb-editor");
+    editor.addEventListener("input", () => {
+      PROGRESS.partBDrafts[drill.id] = editor.value;
+      saveProgress();
+      const w = countWords(editor.value);
+      const badge = document.getElementById("pb-word-badge");
+      const hint = document.getElementById("pb-word-hint");
+      badge.textContent = `${w} words`;
+      badge.className = "meta-chip tabular mono " + (w >= 400 && w <= 520 ? "success" : w >= 300 && w <= 600 ? "accent" : w > 600 ? "danger" : "warning");
+      hint.textContent = w >= 400 && w <= 520 ? "Within ideal 400–520 word range" : w >= 300 && w <= 600 ? "Within 300–600 word target" : w > 600 ? "Over 600-word soft target" : "Target 300–600 words (sweet spot 400–520)";
+    });
+
+    document.getElementById("pb-insert-bp").addEventListener("click", () => {
+      if (editor.value.trim() && !confirm("Replace current draft with the 6-Block Blueprint?")) return;
+      editor.value = personalizedBlueprint;
+      PROGRESS.partBDrafts[drill.id] = editor.value;
+      saveProgress();
+      renderPartB();
+      showToast("6-Block Blueprint inserted");
+    });
+
+    document.getElementById("pb-clear-draft").addEventListener("click", () => {
+      if (!confirm("Clear your draft for this drill?")) return;
+      PROGRESS.partBDrafts[drill.id] = "";
+      saveProgress();
+      renderPartB();
+    });
+
+    $main.querySelectorAll("[data-pb-rubric]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        if (!PROGRESS.partBRubric[drill.id]) PROGRESS.partBRubric[drill.id] = {};
+        PROGRESS.partBRubric[drill.id][cb.dataset.pbRubric] = cb.checked;
+        saveProgress();
+        renderPartB();
+      });
+    });
+
+    document.getElementById("pb-timer-toggle").addEventListener("click", () => {
+      if (APP.partBTimerRunning) {
+        clearInterval(APP.partBTimerHandle);
+        APP.partBTimerRunning = false;
+      } else {
+        APP.partBTimerRunning = true;
+        APP.partBTimerHandle = setInterval(() => {
+          if (APP.partBTimerSec > 0) {
+            APP.partBTimerSec--;
+            const el = document.getElementById("partb-timer-text");
+            const wrap = document.getElementById("partb-timer");
+            if (el) el.textContent = formatDuration(APP.partBTimerSec);
+            if (wrap) wrap.classList.toggle("warning", APP.partBTimerSec <= 300);
+          } else {
+            clearInterval(APP.partBTimerHandle);
+            APP.partBTimerRunning = false;
+            showToast("30 minutes complete — audit against C1–C5 rubric");
+            if (APP.view === "partb") renderPartB();
+          }
+        }, 1000);
+      }
+      renderPartB();
+    });
+
+    document.getElementById("pb-timer-reset").addEventListener("click", () => {
+      clearInterval(APP.partBTimerHandle);
+      APP.partBTimerRunning = false;
+      APP.partBTimerSec = 30 * 60;
+      renderPartB();
+    });
+  }
+
+  // 9. MASTER RESOURCES HUB
+  function renderResources() {
+    const totalMaster = MASTER_RESOURCES.reduce((a, g) => a + g.links.length, 0);
+    const allSubLinks = [];
+    COMMON_BANK.subjects.forEach((s) => {
+      s.subtopics.forEach((st) => {
+        st.resources.forEach((r) => {
+          allSubLinks.push({ subjectId: s.id, subjectNum: s.num, subjectShort: s.short, subtopicTitle: st.title, title: r.title, url: r.url });
+        });
+      });
+    });
+
+    const q = APP.resSearch.trim().toLowerCase();
+
+    $main.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1>Master resources &amp; topic references</h1>
+          <p>${totalMaster} curated playlists and practice platforms from File 00 plus ${allSubLinks.length} subtopic reference links from Files 01–10.</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn ${APP.resTab === "master" ? "active" : ""}" data-rtab="master" type="button">File 00 Master Resources (${totalMaster})</button>
+        <button class="tab-btn ${APP.resTab === "subtopic" ? "active" : ""}" data-rtab="subtopic" type="button">Subtopic web links (${allSubLinks.length})</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="res-search">Search resources</label>
+            <input id="res-search" class="input" type="text" placeholder="Search playlist or site" value="${escapeHtml(APP.resSearch)}" />
+          </div>
+          <div class="form-group">
+            <label for="res-subj">Subject</label>
+            <select id="res-subj" class="select">
+              <option value="all">All subjects</option>
+              ${MASTER_RESOURCES.map((g) => `<option value="${g.subjectId}" ${APP.resSubject === g.subjectId ? "selected" : ""}>File ${g.fileNum}: ${escapeHtml(g.title)}</option>`).join("")}
+            </select>
+          </div>
+          ${APP.resTab === "master" ? `
+            <div class="form-group">
+              <label for="res-cat">Category</label>
+              <select id="res-cat" class="select">
+                <option value="all" ${APP.resCat === "all" ? "selected" : ""}>All categories</option>
+                <option value="English" ${APP.resCat === "English" ? "selected" : ""}>YouTube (English)</option>
+                <option value="Hindi / Urdu" ${APP.resCat === "Hindi / Urdu" ? "selected" : ""}>YouTube (Hindi / Urdu)</option>
+                <option value="Practice / Guide" ${APP.resCat === "Practice / Guide" ? "selected" : ""}>Practice sites &amp; guides</option>
+              </select>
+            </div>
+          ` : ""}
+        </div>
+      </div>
+
+      ${APP.resTab === "master" ? MASTER_RESOURCES.filter((g) => APP.resSubject === "all" || g.subjectId === APP.resSubject).map((g) => {
+        const links = g.links.filter((lk) => {
+          if (APP.resCat !== "all" && lk.category !== APP.resCat) return false;
+          if (q && !(lk.title + " " + lk.url + " " + g.title).toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!links.length) return "";
+        return `
+          <div style="margin-bottom:24px;">
+            <h3 style="margin:0 0 10px;font-size:16px;font-weight:600;">File ${g.fileNum} · ${escapeHtml(g.title)}</h3>
+            <div class="resource-grid">
+              ${links.map((lk) => `
+                <a class="resource-link-card" href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer">
+                  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                    <span class="meta-chip">${lk.kind === "youtube" ? icon("video") + " YouTube · " + lk.category : icon("globe") + " " + lk.category}</span>
+                    ${icon("external")}
+                  </div>
+                  <strong>${escapeHtml(lk.title)}</strong>
+                  <small>${escapeHtml(lk.url)}</small>
+                </a>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("") : `
+        <div class="resource-grid">
+          ${allSubLinks.filter((r) => {
+            if (APP.resSubject !== "all" && r.subjectId !== APP.resSubject) return false;
+            if (q && !(r.title + " " + r.subtopicTitle + " " + r.url).toLowerCase().includes(q)) return false;
+            return true;
+          }).map((r) => `
+            <a class="resource-link-card" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                <span class="meta-chip">${r.subjectNum}. ${escapeHtml(r.subjectShort)}</span>
+                ${icon("external")}
+              </div>
+              <strong>${escapeHtml(r.title)}</strong>
+              <small>${escapeHtml(r.subtopicTitle)}</small>
+            </a>
+          `).join("")}
+        </div>
+      `}
+    `;
+
+    $main.querySelectorAll("[data-rtab]").forEach((b) => b.addEventListener("click", () => { APP.resTab = b.dataset.rtab; renderResources(); }));
+    const rSearch = document.getElementById("res-search");
+    let deb = null;
+    rSearch.addEventListener("input", () => {
+      clearTimeout(deb);
+      deb = setTimeout(() => {
+        APP.resSearch = rSearch.value;
+        renderResources();
+        const el = document.getElementById("res-search");
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      }, 200);
+    });
+    document.getElementById("res-subj").addEventListener("change", (e) => { APP.resSubject = e.target.value; renderResources(); });
+    const rCat = document.getElementById("res-cat");
+    if (rCat) rCat.addEventListener("change", (e) => { APP.resCat = e.target.value; renderResources(); });
+  }
+
+  // Boot
+  initTheme();
+  initTrackSelect();
+  render();
+})();

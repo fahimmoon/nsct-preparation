@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="NSCT Prep brand mark">
+  <title>NSCT Prep</title>
+  <path fill="#0f5c43" fill-rule="evenodd" d="M40 24h176a16 16 0 0 1 16 16v96c0 46-35 76-104 96-69-20-104-50-104-96V40a16 16 0 0 1 16-16zm16 28v82c0 30 23 51 72 67 49-16 72-37 72-67V52H56z"/>
+  <path fill="#0f5c43" d="M84 120l22-22 20 20 46-46 22 22-68 68-42-42z"/>
+</svg>
