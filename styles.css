@@ -49,7 +49,7 @@
   --radius-control: 8px;
   --radius-kbd: 5px;
 
-  --font-sans: "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --tabbar-height: 60px;
@@ -72,8 +72,23 @@ html, body {
   font-size: 15px;
   font-weight: 400;
   line-height: 1.55;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+}
+
+/* Eliminate faux-bold blur on mobile by locking strong/b to true 600 weight */
+strong, b { font-weight: 600; }
+
+h1, h2, h3, h4 {
+  text-wrap: balance;
+  font-weight: 600;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 button, input, select, textarea {
@@ -604,13 +619,14 @@ kbd.keycap {
 }
 
 .hero-eyebrow {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.35;
   color: var(--accent-ink);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   display: inline-block;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 6px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -618,10 +634,10 @@ kbd.keycap {
 
 .hero-copy h1 {
   margin: 0 0 8px;
-  font-size: clamp(22px, 2.8vw, 28px);
+  font-size: clamp(21px, 2.8vw, 28px);
   font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
 }
 
 .hero-copy p {
@@ -674,10 +690,8 @@ kbd.keycap {
 .track-pill-name {
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.3;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Blueprint Card */
@@ -1586,7 +1600,10 @@ code.inline-code {
 }
 
 @media (max-width: 768px) {
+  html, body { font-size: 14.5px; line-height: 1.52; }
   .topbar-inner { padding: 0 14px; height: 56px; gap: 10px; }
+  .brand-name { font-size: 14.5px; }
+  .brand-meta { font-size: 11px; }
   .main-nav { display: none; }
   .track-quick-select { display: none; }
   .mobile-menu-btn { display: grid; place-items: center; }
@@ -1602,25 +1619,82 @@ code.inline-code {
   }
   .site-footer {
     padding: 14px 14px calc(var(--tabbar-height) + 20px + env(safe-area-inset-bottom, 0px));
+    font-size: 12.5px;
   }
   body.in-quiz .site-footer { display: none; }
 
   .panel { padding: 16px; border-radius: var(--radius-card); }
-  .card { padding: 16px; }
+  .card { padding: 15px; }
   .question-card { padding: 16px; border-radius: var(--radius-card); }
   .review-item { padding: 14px; }
 
+  /* Mobile-calibrated typography scale (crisp, readable, never cramped or clipped) */
+  .hero-eyebrow { font-size: 11.5px; padding: 4px 8px; }
+  .hero-copy { gap: 16px; }
+  .hero-copy h1 { font-size: 21px; line-height: 1.26; letter-spacing: -0.015em; }
+  .hero-copy p { font-size: 14px; line-height: 1.55; }
+
+  .section-header { margin-bottom: 12px; gap: 10px; }
+  .section-header h1, .section-header h2 { font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; }
+  .section-header p { font-size: 13.5px; line-height: 1.48; }
+
+  .blueprint-head h2 { font-size: 15.5px; }
+  .split-legend { font-size: 12px; }
+  .domain-course-row { padding: 10px; font-size: 13px; }
+  .domain-course-row strong { line-height: 1.35; }
+
+  .btn { white-space: normal; text-align: center; line-height: 1.3; font-size: 13.5px; padding: 7px 12px; }
+  .btn-sm { font-size: 12.5px; padding: 5px 10px; }
+  .btn-lg { font-size: 14px; min-height: 44px; padding: 9px 16px; }
+
+  .meta-chip { font-size: 11.5px; line-height: 1.3; padding: 3px 7px; }
+  .tab-btn { font-size: 13px; padding: 9px 12px; }
+
   .input, .select, .textarea { font-size: 16px; }
 
-  .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-card { padding: 14px; }
-  .track-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .action-strip { grid-template-columns: 1fr; }
-  .section-split-grid { grid-template-columns: 1fr; }
-  .breakdown-row { grid-template-columns: 1fr; gap: 6px; }
+  .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat-card { padding: 13px 14px; }
+  .stat-label { font-size: 12px; line-height: 1.3; }
+  .stat-value { font-size: 20px; line-height: 1.2; margin-top: 4px; }
+  .stat-sub { font-size: 11.5px; line-height: 1.35; margin-top: 3px; }
 
-  .hero-actions { flex-direction: column; }
+  .track-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .track-pill { padding: 9px 10px; }
+  .track-pill-code { font-size: 11.5px; }
+  .track-pill-name { font-size: 12.5px; line-height: 1.28; }
+
+  .action-strip { grid-template-columns: 1fr; gap: 10px; margin-bottom: 24px; }
+  .action-card { padding: 15px; }
+  .action-card h3 { font-size: 14.5px; }
+  .action-card p { font-size: 13px; }
+
+  .subject-card { padding: 15px; }
+  .subject-card h3 { font-size: 14.5px; }
+  .subject-meta { font-size: 12px; gap: 8px; }
+
+  .section-split-grid { grid-template-columns: 1fr; }
+  .breakdown-row { grid-template-columns: 1fr; gap: 6px; font-size: 13px; }
+  .score-figure { font-size: 34px; }
+
+  .hero-actions { flex-direction: column; gap: 8px; }
   .hero-actions .btn { width: 100%; }
+
+  /* Clean 2-row Mobile Quiz Header & Question Reading Rhythm */
+  .quiz-topbar { padding: 12px; gap: 10px; flex-direction: column; align-items: stretch; }
+  .quiz-title-wrap { justify-content: space-between; gap: 6px; }
+  .quiz-title-wrap strong { font-size: 14px; line-height: 1.3; width: 100%; }
+  .quiz-top-actions { justify-content: space-between; width: 100%; gap: 6px; }
+  .timer-pill { font-size: 12.5px; padding: 0 9px; height: 32px; }
+
+  .q-meta-bar { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 14px; padding-bottom: 12px; }
+  .q-meta-right { justify-content: flex-start; }
+
+  .q-stem { font-size: 15px; line-height: 1.62; margin-bottom: 16px; }
+  .opt-body { font-size: 14px; line-height: 1.48; }
+  .opt-letter { width: 24px; height: 24px; font-size: 12px; }
+  pre.code-block { font-size: 12.5px; line-height: 1.5; padding: 12px; }
+  .explanation-box { padding: 13px 14px; }
+  .explanation-text { font-size: 13.5px; line-height: 1.58; }
 
   .kbd-bar { display: none; }
   .q-footer {
@@ -1646,11 +1720,13 @@ code.inline-code {
   .q-footer-nav .btn {
     width: 100%;
     min-height: 44px;
+    font-size: 14px;
   }
 
   .option-btn {
-    padding: 12px 14px;
-    min-height: 50px;
+    padding: 11px 13px;
+    min-height: 48px;
+    gap: 10px;
   }
 
   .palette-grid {
@@ -1663,6 +1739,7 @@ code.inline-code {
     left: 14px;
     right: 14px;
     text-align: center;
+    font-size: 13px;
   }
   body.in-quiz .toast {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
@@ -1670,6 +1747,7 @@ code.inline-code {
 
   .modal-backdrop { padding: 8px; align-items: end; }
   .modal-dialog { max-height: 90vh; border-radius: 16px 16px 12px 12px; }
+  .modal-body { padding: 14px 16px; font-size: 14px; }
 }
 
 @media (max-width: 400px) {
