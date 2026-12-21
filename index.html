@@ -2,7 +2,10 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f5c43" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>NSCT 2027 Preparation — HEC Degree-Separated MCQ Exam Suite</title>
   <meta name="description" content="Official-format HEC NSCT 2027 exam simulator with 2,524 MCQs split into Section I Common Computing Core (75%) and Section II Domain Core (25%) across BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS, plus Part B Prompt-Writing Simulator." />
   <meta property="og:title" content="NSCT 2027 Preparation — HEC Degree-Separated MCQ Exam Suite" />
@@ -13,10 +16,10 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Quiet Top Navigation Bar -->
+    <!-- Top Navigation Bar -->
     <header class="topbar" id="topbar">
       <div class="topbar-inner">
-        <button class="brand" id="nav-brand" type="button" title="Dashboard">
+        <button class="brand" id="nav-brand" type="button" title="Overview">
           <img class="brand-logo" src="assets/logo.svg" alt="" width="28" height="28" />
           <span class="brand-text">
             <span class="brand-name">NSCT 2027 Prep</span>
@@ -40,19 +43,25 @@
             <select id="global-track-select" class="select select-compact"></select>
           </div>
           <button class="icon-btn" id="theme-toggle" type="button" title="Switch color theme" aria-label="Switch color theme"></button>
-          <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle navigation menu"></button>
+          <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="More navigation"></button>
         </div>
       </div>
 
-      <!-- Mobile Drawer Navigation -->
+      <!-- Mobile Slide-Down Drawer (Secondary Routes & Quick Actions) -->
       <div class="mobile-nav hidden" id="mobile-nav">
-        <button class="nav-btn" data-view="dashboard" type="button">Overview</button>
-        <button class="nav-btn" data-view="tracks" type="button">Degree Tracks</button>
-        <button class="nav-btn" data-view="subjects" type="button">Common Core</button>
-        <button class="nav-btn" data-view="builder" type="button">Custom Test</button>
-        <button class="nav-btn" data-view="bank" type="button">MCQ Bank</button>
-        <button class="nav-btn" data-view="partb" type="button">Part B</button>
-        <button class="nav-btn" data-view="resources" type="button">Resources</button>
+        <div class="mobile-nav-track">
+          <label for="mobile-track-select">Active HEC degree</label>
+          <select id="mobile-track-select" class="select"></select>
+        </div>
+        <div class="mobile-nav-grid">
+          <button class="nav-btn" data-view="dashboard" type="button">Overview</button>
+          <button class="nav-btn" data-view="tracks" type="button">Degree Tracks</button>
+          <button class="nav-btn" data-view="subjects" type="button">Common Core</button>
+          <button class="nav-btn" data-view="builder" type="button">Custom Test</button>
+          <button class="nav-btn" data-view="bank" type="button">MCQ Bank</button>
+          <button class="nav-btn" data-view="partb" type="button">Part B</button>
+          <button class="nav-btn" data-view="resources" type="button">Resources</button>
+        </div>
       </div>
     </header>
 
@@ -67,13 +76,40 @@
     <!-- Footer -->
     <footer class="site-footer" id="site-footer">
       <div class="footer-inner">
-        <span>NSCT 2027 Community Preparation Suite · Unofficial study workbench aligned with HEC / NCEAC syllabus</span>
+        <span>NSCT 2027 Community Preparation Suite · Progress saved locally in your browser</span>
         <span class="footer-links">
           <a href="https://nsct.hec.gov.pk" target="_blank" rel="noopener noreferrer">Official HEC Portal</a>
           <a href="https://github.com/fahimmoon/-NSCT-Preparation" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         </span>
       </div>
     </footer>
+
+    <!-- Mobile Sticky Bottom Tab Bar (visible <= 768px, hidden during active quiz) -->
+    <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="Mobile navigation">
+      <button class="tabbar-btn active" data-view="dashboard" type="button" data-tab-icon="home">
+        <span class="tabbar-icon"></span>
+        <span>Overview</span>
+      </button>
+      <button class="tabbar-btn" data-view="tracks" type="button" data-tab-icon="layers">
+        <span class="tabbar-icon"></span>
+        <span>Degrees</span>
+      </button>
+      <button class="tabbar-btn" data-view="subjects" type="button" data-tab-icon="book">
+        <span class="tabbar-icon"></span>
+        <span>Core</span>
+      </button>
+      <button class="tabbar-btn" data-view="bank" type="button" data-tab-icon="search">
+        <span class="tabbar-icon"></span>
+        <span>Bank</span>
+      </button>
+      <button class="tabbar-btn" data-view="partb" type="button" data-tab-icon="edit">
+        <span class="tabbar-icon"></span>
+        <span>Part B</span>
+      </button>
+    </nav>
+
+    <!-- Hidden File Input for JSON Progress Import -->
+    <input type="file" id="progress-import-input" accept="application/json,.json" class="hidden" />
 
     <!-- Toast Notification -->
     <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
@@ -90,7 +126,7 @@
     </div>
   </div>
 
-  <!-- Relative Paths: works identically on GitHub Pages, localhost, and offline file:// -->
+  <!-- Strictly Relative Paths: works on GitHub Pages subpath, localhost, and offline file:// -->
   <script src="data/file_01.js"></script>
   <script src="data/file_02.js"></script>
   <script src="data/file_03.js"></script>

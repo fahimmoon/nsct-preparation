@@ -1,12 +1,30 @@
 /* NSCT 2027 Preparation Suite — HEC 6-Degree Exam Workbench
-   2,164 Section I Common Core MCQs + 360 Section II Domain Core MCQs across BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS
-   Plus 148 Subtopic Notes, 18 Domain Course Notes, Part B Prompt Simulator, and 393 Master/Topic Resources */
+   2,164 Section I Common Core MCQs + 360 Section II Domain Core MCQs (2,524 Total)
+   Full localStorage persistence (progress, streaks, active-test auto-resume, JSON export/import),
+   hash URL routing for GitHub Pages, and zero-overflow responsive Grid/Flexbox UX */
 
 (function () {
   "use strict";
 
   const STORAGE_KEY = "nsct_2027_hec_workbench_v2";
+  const SESSION_KEY = "nsct_2027_active_session_v2";
   const THEME_KEY = "nsct_2027_theme";
+
+  // Safe localStorage wrapper (gracefully falls back to memory in private/restricted browsers)
+  const memoryStore = {};
+  const safeStorage = {
+    get(key) {
+      try { return window.localStorage.getItem(key); } catch (_) { return memoryStore[key] || null; }
+    },
+    set(key, val) {
+      memoryStore[key] = val;
+      try { window.localStorage.setItem(key, val); return true; } catch (_) { return false; }
+    },
+    remove(key) {
+      delete memoryStore[key];
+      try { window.localStorage.removeItem(key); } catch (_) {}
+    },
+  };
 
   // Unified 16px Lucide-style inline SVG icons (stroke-width 1.5, inherits currentColor)
   const ICONS = {
@@ -28,7 +46,13 @@
     globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
     video: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
     rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
   };
 
   function icon(name) {
@@ -118,47 +142,133 @@
 
   // Official HEC Section I 75-Question Proportions across the 10 Common Core PDFs (sum = 75)
   const HEC_COMMON_75_WEIGHTS = {
-    file_01: 15, // Problem Solving & Analytical Skills (20%)
-    file_02: 8,  // Programming Fundamentals & OOP
-    file_03: 8,  // Data Structures & Algorithms
-    file_04: 7,  // Database Systems
-    file_05: 7,  // Software Engineering
-    file_06: 7,  // Web Technologies
-    file_07: 7,  // Computer Networks & Cloud
-    file_08: 7,  // AI / ML & Data Analytics
-    file_09: 5,  // Operating Systems
-    file_10: 4,  // Information & Cyber Security
+    file_01: 15,
+    file_02: 8,
+    file_03: 8,
+    file_04: 7,
+    file_05: 7,
+    file_06: 7,
+    file_07: 7,
+    file_08: 7,
+    file_09: 5,
+    file_10: 4,
   };
 
+  function todayDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function yesterdayDateKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
   // Persistent Progress State
-  function loadProgress() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return {
-          activeTrack: parsed.activeTrack && TRACK_MAP[parsed.activeTrack] ? parsed.activeTrack : "bscs",
-          qStats: parsed.qStats || {},
-          history: parsed.history || [],
-          partBDrafts: parsed.partBDrafts || {},
-          partBRubric: parsed.partBRubric || {},
-        };
-      }
-    } catch (_) {}
+  function defaultProgress() {
     return {
       activeTrack: TRACK_MAP.bscs ? "bscs" : (DOMAIN_DATA.tracks[0] ? DOMAIN_DATA.tracks[0].trackId : "bscs"),
       qStats: {},
       history: [],
       partBDrafts: {},
       partBRubric: {},
+      daily: { lastDate: null, todayCount: 0, streak: 0 },
     };
+  }
+
+  function loadProgress() {
+    try {
+      const raw = safeStorage.get(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const base = defaultProgress();
+        return {
+          activeTrack: parsed.activeTrack && TRACK_MAP[parsed.activeTrack] ? parsed.activeTrack : base.activeTrack,
+          qStats: parsed.qStats || {},
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          partBDrafts: parsed.partBDrafts || {},
+          partBRubric: parsed.partBRubric || {},
+          daily: parsed.daily || base.daily,
+        };
+      }
+    } catch (_) {}
+    return defaultProgress();
   }
 
   let PROGRESS = loadProgress();
   function saveProgress() {
+    safeStorage.set(STORAGE_KEY, JSON.stringify(PROGRESS));
+  }
+
+  function bumpDailyActivity(count = 1) {
+    const today = todayDateKey();
+    const yest = yesterdayDateKey();
+    const d = PROGRESS.daily || { lastDate: null, todayCount: 0, streak: 0 };
+    if (d.lastDate === today) {
+      d.todayCount += count;
+    } else if (d.lastDate === yest) {
+      d.streak = (d.streak || 0) + 1;
+      d.todayCount = count;
+      d.lastDate = today;
+    } else {
+      d.streak = 1;
+      d.todayCount = count;
+      d.lastDate = today;
+    }
+    PROGRESS.daily = d;
+  }
+
+  function getDailyStats() {
+    const d = PROGRESS.daily || { lastDate: null, todayCount: 0, streak: 0 };
+    const today = todayDateKey();
+    const yest = yesterdayDateKey();
+    const todayCount = d.lastDate === today ? d.todayCount : 0;
+    const streak = (d.lastDate === today || d.lastDate === yest) ? (d.streak || 0) : 0;
+    return { todayCount, streak };
+  }
+
+  // Active Quiz Session Auto-Save & Resume in localStorage
+  function saveActiveSession(qz) {
+    if (!qz || qz.submitted) {
+      safeStorage.remove(SESSION_KEY);
+      return;
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(PROGRESS));
+      const compact = {
+        title: qz.title,
+        subtitle: qz.subtitle,
+        mode: qz.mode,
+        index: qz.index,
+        timeLimitSec: qz.timeLimitSec,
+        remainingSec: qz.remainingSec,
+        elapsedSec: qz.elapsedSec,
+        savedAt: Date.now(),
+        items: qz.items.map((it) => ({
+          id: it.q.id,
+          order: it.order || ["A", "B", "C", "D"],
+          selected: it.selected,
+          flagged: it.flagged,
+        })),
+      };
+      safeStorage.set(SESSION_KEY, JSON.stringify(compact));
     } catch (_) {}
+  }
+
+  function loadSavedSession() {
+    try {
+      const raw = safeStorage.get(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearSavedSession() {
+    safeStorage.remove(SESSION_KEY);
   }
 
   function getActiveTrack() {
@@ -169,7 +279,7 @@
     if (!TRACK_MAP[trackId]) return;
     PROGRESS.activeTrack = trackId;
     saveProgress();
-    syncTopbarTrack();
+    syncTrackSelectors();
   }
 
   function getQStat(qid) {
@@ -182,6 +292,7 @@
     if (isCorrect) st.correct += 1;
     st.lastCorrect = isCorrect;
     PROGRESS.qStats[qid] = st;
+    bumpDailyActivity(1);
     saveProgress();
   }
 
@@ -198,11 +309,12 @@
     view: "dashboard",
     selectedSubjectId: COMMON_BANK.subjects[0] ? COMMON_BANK.subjects[0].id : null,
     quiz: null,
+    mobilePaletteOpen: false,
     lastResult: null,
     reviewFilter: "all",
     bankSearch: "",
-    bankSection: "all",   // 'all' | 'common' | 'domain'
-    bankFilterId: "all",  // subjectId or trackId
+    bankSection: "all",
+    bankFilterId: "all",
     bankStatus: "all",
     bankShowAnswers: false,
     bankPage: 1,
@@ -224,13 +336,19 @@
   const $modalTitle = document.getElementById("modal-title");
   const $modalBody = document.getElementById("modal-body");
   const $trackSelect = document.getElementById("global-track-select");
+  const $mobileTrackSelect = document.getElementById("mobile-track-select");
   const $brandTrackMeta = document.getElementById("brand-track-meta");
   const $mobileNav = document.getElementById("mobile-nav");
+  const $importInput = document.getElementById("progress-import-input");
   let toastTimer = null;
 
-  // Populate static button icons
+  // Populate static button & mobile bottom tabbar icons
   document.getElementById("modal-close").innerHTML = icon("x");
   document.getElementById("mobile-menu-btn").innerHTML = icon("menu");
+  document.querySelectorAll(".tabbar-btn[data-tab-icon]").forEach((btn) => {
+    const span = btn.querySelector(".tabbar-icon");
+    if (span) span.innerHTML = icon(btn.dataset.tabIcon);
+  });
 
   function showToast(msg) {
     $toast.textContent = msg;
@@ -259,7 +377,7 @@
     document.getElementById("theme-toggle").innerHTML = theme === "dark" ? icon("sun") : icon("moon");
   }
   function initTheme() {
-    const saved = localStorage.getItem(THEME_KEY) || "light";
+    const saved = safeStorage.get(THEME_KEY) || "light";
     document.documentElement.setAttribute("data-theme", saved);
     applyThemeIcon(saved);
   }
@@ -267,7 +385,7 @@
     const cur = document.documentElement.getAttribute("data-theme");
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem(THEME_KEY, next);
+    safeStorage.set(THEME_KEY, next);
     applyThemeIcon(next);
   });
 
@@ -275,24 +393,67 @@
     $mobileNav.classList.toggle("hidden");
   });
 
-  // Global Track Selector
-  function initTrackSelect() {
-    $trackSelect.innerHTML = (DOMAIN_DATA.tracks || [])
+  // JSON Backup Import Handler
+  $importInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed || typeof parsed !== "object" || (!parsed.qStats && !parsed.history)) {
+          showToast("Invalid NSCT backup JSON file");
+          return;
+        }
+        PROGRESS = {
+          activeTrack: parsed.activeTrack && TRACK_MAP[parsed.activeTrack] ? parsed.activeTrack : PROGRESS.activeTrack,
+          qStats: parsed.qStats || {},
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          partBDrafts: parsed.partBDrafts || PROGRESS.partBDrafts,
+          partBRubric: parsed.partBRubric || PROGRESS.partBRubric,
+          daily: parsed.daily || PROGRESS.daily,
+        };
+        saveProgress();
+        syncTrackSelectors();
+        render();
+        showToast("Progress backup imported successfully");
+      } catch (_) {
+        showToast("Could not parse backup file");
+      } finally {
+        $importInput.value = "";
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Track Selectors (Desktop + Mobile synced)
+  function initTrackSelectors() {
+    const optionsHtml = (DOMAIN_DATA.tracks || [])
       .map((t) => `<option value="${t.trackId}">${t.code} · ${escapeHtml(t.short)}</option>`)
       .join("");
-    syncTopbarTrack();
-    $trackSelect.addEventListener("change", () => {
-      setActiveTrack($trackSelect.value);
+    $trackSelect.innerHTML = optionsHtml;
+    if ($mobileTrackSelect) $mobileTrackSelect.innerHTML = optionsHtml;
+    syncTrackSelectors();
+
+    function onTrackChange(val) {
+      setActiveTrack(val);
       const t = getActiveTrack();
-      showToast(`Switched active degree track to ${t.name}`);
+      showToast(`Active degree track: ${t.name}`);
+      $mobileNav.classList.add("hidden");
       if (APP.view !== "quiz") render();
-    });
+    }
+
+    $trackSelect.addEventListener("change", () => onTrackChange($trackSelect.value));
+    if ($mobileTrackSelect) {
+      $mobileTrackSelect.addEventListener("change", () => onTrackChange($mobileTrackSelect.value));
+    }
   }
 
-  function syncTopbarTrack() {
+  function syncTrackSelectors() {
     const t = getActiveTrack();
     if (!t) return;
     $trackSelect.value = t.trackId;
+    if ($mobileTrackSelect) $mobileTrackSelect.value = t.trackId;
     $brandTrackMeta.textContent = `${t.code} · ${ALL_QUESTIONS.length.toLocaleString()} MCQs`;
   }
 
@@ -360,12 +521,8 @@
     return false;
   }
 
-  function prepareQuestionItem(q, shouldShuffleOpts) {
+  function buildItemWithOrder(q, order) {
     const letters = ["A", "B", "C", "D"];
-    let order = letters.slice();
-    if (shouldShuffleOpts && !isPositionDependent(q)) {
-      order = shuffleArray(letters);
-    }
     const displayOptions = {};
     let displayAnswer = q.answer;
     letters.forEach((dispKey, idx) => {
@@ -375,6 +532,7 @@
     });
     return {
       q,
+      order,
       options: displayOptions,
       answer: displayAnswer,
       selected: null,
@@ -382,28 +540,52 @@
     };
   }
 
-  // Navigation
-  function setActiveNav(view) {
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.view === view);
-    });
+  function prepareQuestionItem(q, shouldShuffleOpts) {
+    const letters = ["A", "B", "C", "D"];
+    const order = (shouldShuffleOpts && !isPositionDependent(q)) ? shuffleArray(letters) : letters.slice();
+    return buildItemWithOrder(q, order);
   }
 
-  function navigate(view) {
-    if (APP.view === "quiz" && APP.quiz && !APP.quiz.submitted) {
-      if (!confirm("Leave this active test and discard your current attempt?")) return;
+  // Hash URL Routing (GitHub Pages Friendly)
+  const VALID_VIEWS = ["dashboard", "tracks", "subjects", "builder", "bank", "partb", "resources"];
+  function setActiveNav(view) {
+    document.querySelectorAll(".nav-btn, .tabbar-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    document.body.classList.toggle("in-quiz", view === "quiz");
+  }
+
+  function navigate(view, updateHash = true) {
+    if (APP.view === "quiz" && APP.quiz && !APP.quiz.submitted && view !== "quiz") {
+      // Auto-saved in localStorage so user can safely leave and resume later!
+      saveActiveSession(APP.quiz);
       stopQuizTimer();
       APP.quiz = null;
+      showToast("Progress saved — resume anytime from Overview");
     }
     APP.view = view;
     $mobileNav.classList.add("hidden");
     setActiveNav(view);
+    if (updateHash && VALID_VIEWS.includes(view)) {
+      const targetHash = view === "dashboard" ? "#overview" : `#${view}`;
+      if (window.location.hash !== targetHash) {
+        try { window.history.pushState(null, "", targetHash); } catch (_) {}
+      }
+    }
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
+  window.addEventListener("hashchange", () => {
+    const h = (window.location.hash || "").replace(/^#/, "");
+    const mapped = h === "overview" || h === "" ? "dashboard" : h;
+    if (VALID_VIEWS.includes(mapped) && mapped !== APP.view) {
+      navigate(mapped, false);
+    }
+  });
+
   document.getElementById("nav-brand").addEventListener("click", () => navigate("dashboard"));
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-btn, .tabbar-btn").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.view));
   });
 
@@ -441,6 +623,29 @@
     }
   }
 
+  function attachQuizTimer() {
+    if (!APP.quiz) return;
+    APP.quiz.timerHandle = setInterval(() => {
+      if (!APP.quiz || APP.quiz.submitted) return;
+      APP.quiz.elapsedSec += 1;
+      if (APP.quiz.elapsedSec % 5 === 0) saveActiveSession(APP.quiz);
+      if (APP.quiz.timeLimitSec > 0) {
+        APP.quiz.remainingSec = Math.max(0, APP.quiz.timeLimitSec - APP.quiz.elapsedSec);
+        const pill = document.getElementById("quiz-timer-text");
+        const wrap = document.getElementById("quiz-timer-pill");
+        if (pill) pill.textContent = formatDuration(APP.quiz.remainingSec);
+        if (wrap) wrap.classList.toggle("warning", APP.quiz.remainingSec <= 300);
+        if (APP.quiz.remainingSec === 0) {
+          showToast("Time expired — submitting your exam");
+          submitQuiz(true);
+        }
+      } else {
+        const pill = document.getElementById("quiz-timer-text");
+        if (pill) pill.textContent = formatDuration(APP.quiz.elapsedSec);
+      }
+    }, 1000);
+  }
+
   function startQuiz({ title, subtitle, questions, mode = "practice", timeLimitMin = 0, shuffleQuestions = true, shuffleOptions = true }) {
     if (!questions || questions.length === 0) {
       showToast("No questions match your selection");
@@ -457,49 +662,72 @@
       items,
       index: 0,
       palettePage: 0,
-      startedAt: Date.now(),
       timeLimitSec: timeLimitMin > 0 ? timeLimitMin * 60 : 0,
       remainingSec: timeLimitMin > 0 ? timeLimitMin * 60 : 0,
       elapsedSec: 0,
       submitted: false,
       timerHandle: null,
     };
+    APP.mobilePaletteOpen = false;
+    saveActiveSession(APP.quiz);
 
     APP.view = "quiz";
-    setActiveNav("");
-
-    APP.quiz.timerHandle = setInterval(() => {
-      if (!APP.quiz || APP.quiz.submitted) return;
-      APP.quiz.elapsedSec += 1;
-      if (APP.quiz.timeLimitSec > 0) {
-        APP.quiz.remainingSec = Math.max(0, APP.quiz.timeLimitSec - APP.quiz.elapsedSec);
-        const pill = document.getElementById("quiz-timer-text");
-        const wrap = document.getElementById("quiz-timer-pill");
-        if (pill) pill.textContent = formatDuration(APP.quiz.remainingSec);
-        if (wrap) wrap.classList.toggle("warning", APP.quiz.remainingSec <= 300);
-        if (APP.quiz.remainingSec === 0) {
-          showToast("Time expired — submitting your exam");
-          submitQuiz(true);
-        }
-      } else {
-        const pill = document.getElementById("quiz-timer-text");
-        if (pill) pill.textContent = formatDuration(APP.quiz.elapsedSec);
-      }
-    }, 1000);
-
+    setActiveNav("quiz");
+    attachQuizTimer();
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
+  function resumeSavedSession() {
+    const saved = loadSavedSession();
+    if (!saved) {
+      showToast("No saved session found");
+      return;
+    }
+    const items = [];
+    for (const s of saved.items) {
+      const q = QUESTION_MAP[s.id];
+      if (!q) continue;
+      const item = buildItemWithOrder(q, s.order || ["A", "B", "C", "D"]);
+      item.selected = s.selected;
+      item.flagged = Boolean(s.flagged);
+      items.push(item);
+    }
+    if (!items.length) {
+      clearSavedSession();
+      showToast("Saved session could not be restored");
+      return;
+    }
+    stopQuizTimer();
+    APP.quiz = {
+      title: saved.title,
+      subtitle: saved.subtitle,
+      mode: saved.mode,
+      items,
+      index: Math.min(saved.index || 0, items.length - 1),
+      palettePage: 0,
+      timeLimitSec: saved.timeLimitSec || 0,
+      remainingSec: saved.remainingSec || 0,
+      elapsedSec: saved.elapsedSec || 0,
+      submitted: false,
+      timerHandle: null,
+    };
+    APP.mobilePaletteOpen = false;
+    APP.view = "quiz";
+    setActiveNav("quiz");
+    attachQuizTimer();
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    showToast("Resumed your saved session");
+  }
+
   function startOfficialTrackMock(trackId) {
     const track = TRACK_MAP[trackId] || getActiveTrack();
-    // 75 MCQs from Section I (Common Computing Core)
     const sec1 = [];
     Object.entries(HEC_COMMON_75_WEIGHTS).forEach(([sid, count]) => {
       const pool = shuffleArray(QUESTIONS_BY_SUBJECT[sid] || []);
       sec1.push(...pool.slice(0, Math.min(count, pool.length)));
     });
-    // 25 MCQs from Section II (3 Domain Core Courses: 9 + 8 + 8 = 25)
     const sec2 = [];
     const perCourse = [9, 8, 8];
     (track.courses || []).forEach((c, idx) => {
@@ -508,7 +736,6 @@
       sec2.push(...pool.slice(0, Math.min(take, pool.length)));
     });
 
-    // Keep Section I (1-75) followed by Section II (76-100), just like the official HEC NSCT test
     const combined = shuffleArray(sec1).concat(shuffleArray(sec2));
     startQuiz({
       title: `${track.code} Official HEC Mock Exam`,
@@ -592,6 +819,7 @@
     }
     stopQuizTimer();
     qz.submitted = true;
+    clearSavedSession();
 
     let correct = 0, wrong = 0, skipped = 0;
     const byGroup = {};
@@ -668,6 +896,7 @@
     };
     APP.reviewFilter = wrong > 0 ? "wrong" : "all";
     APP.view = "results";
+    setActiveNav("results");
     render();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -804,14 +1033,30 @@
     const trackStats = computePoolStats(trackPool);
     const domainStats = computePoolStats(QUESTIONS_BY_TRACK[track.trackId] || []);
     const allStats = computePoolStats(ALL_QUESTIONS);
+    const daily = getDailyStats();
+    const savedSession = loadSavedSession();
+    const savedAnswered = savedSession ? savedSession.items.filter((i) => i.selected !== null).length : 0;
 
     $main.innerHTML = `
+      ${savedSession ? `
+        <div class="resume-banner">
+          <div class="resume-banner-info">
+            <strong>Unfinished test saved in your browser: ${escapeHtml(savedSession.title)}</strong>
+            <span class="tabular">${savedAnswered}/${savedSession.items.length} answered · Question ${(savedSession.index || 0) + 1} · ${savedSession.timeLimitSec > 0 ? formatDuration(savedSession.remainingSec) + " remaining" : formatDuration(savedSession.elapsedSec) + " elapsed"}</span>
+          </div>
+          <div class="resume-banner-actions">
+            <button class="btn btn-primary btn-sm" id="btn-resume-session" type="button">${icon("play")} Resume test</button>
+            <button class="btn btn-sm" id="btn-discard-session" type="button">Discard</button>
+          </div>
+        </div>
+      ` : ""}
+
       <section class="overview-hero">
         <div class="panel hero-copy">
           <div>
             <span class="hero-eyebrow">HEC · NCEAC · VU · NSCT 2027 Examination Workbench</span>
             <h1>Prepare for ${escapeHtml(track.name)} (${track.code})</h1>
-            <p>Select your BS computing degree to run authentic 100-MCQ HEC mock exams split into Section I Common Computing Core (75%) and Section II ${track.code} Domain Core (25%), with full explanations and Part B prompt drills.</p>
+            <p>Select your BS computing degree to run authentic 100-MCQ HEC mock exams split into Section I Common Computing Core (75%) and Section II ${track.code} Domain Core (25%). Your practice progress saves automatically in your browser.</p>
           </div>
 
           <div>
@@ -866,7 +1111,7 @@
                       <strong>${c.num}. ${escapeHtml(c.title)}</strong>
                       <div style="font-size:12px;color:var(--text-muted);" class="tabular">${cStats.mastered}/${cStats.total} mastered</div>
                     </div>
-                    <div style="display:flex;gap:6px;">
+                    <div class="domain-course-btns">
                       <button class="btn btn-sm" data-course-notes="${c.id}" type="button">Notes</button>
                       <button class="btn btn-primary btn-sm" data-course-quiz="${c.id}" type="button">Quiz</button>
                     </div>
@@ -883,7 +1128,7 @@
         <div class="stat-card">
           <div class="stat-label">${track.code} study bank</div>
           <div class="stat-value tabular">${trackPool.length.toLocaleString()}</div>
-          <div class="stat-sub">${COMMON_BANK.questions.length.toLocaleString()} common + ${domainStats.total} ${track.code} domain</div>
+          <div class="stat-sub">${COMMON_BANK.questions.length.toLocaleString()} common + ${domainStats.total} domain</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Mastered in ${track.code}</div>
@@ -893,12 +1138,12 @@
         <div class="stat-card">
           <div class="stat-label">Overall accuracy</div>
           <div class="stat-value tabular">${allStats.accuracy}%</div>
-          <div class="stat-sub tabular">${allStats.attempted.toLocaleString()} of ${allStats.total.toLocaleString()} total MCQs attempted</div>
+          <div class="stat-sub tabular">${allStats.attempted.toLocaleString()} attempted · ${daily.todayCount} today</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Review queue</div>
-          <div class="stat-value tabular">${allStats.wrong}</div>
-          <div class="stat-sub tabular">${allStats.bookmarked} saved · ${PROGRESS.history.length} tests logged</div>
+          <div class="stat-label">Study streak &amp; queue</div>
+          <div class="stat-value tabular">${daily.streak} ${daily.streak === 1 ? "day" : "days"}</div>
+          <div class="stat-sub tabular">${allStats.wrong} missed · ${allStats.bookmarked} saved</div>
         </div>
       </section>
 
@@ -907,7 +1152,7 @@
         <div class="action-card">
           <div>
             <h3>Full ${track.code} Marathon</h3>
-            <p>Work through all ${trackPool.length.toLocaleString()} MCQs for ${escapeHtml(track.name)} in practice mode with instant explanations.</p>
+            <p>Work through all ${trackPool.length.toLocaleString()} MCQs for ${escapeHtml(track.name)} with instant explanations and auto-save.</p>
           </div>
           <button class="btn btn-sm" id="act-marathon" type="button">Launch ${trackPool.length.toLocaleString()} MCQs ${icon("arrowRight")}</button>
         </div>
@@ -938,11 +1183,12 @@
       <div class="section-header">
         <div>
           <h2>Section I · Common Computing Core (75% · Shared across all 6 degrees)</h2>
-          <p>All 10 PDF subjects (${COMMON_BANK.questions.length.toLocaleString()} MCQs across 148 subtopics) with Quick Notes, Common Traps, Deep Dives, and Cheat Sheets.</p>
+          <p>All 10 PDF subjects (${COMMON_BANK.questions.length.toLocaleString()} MCQs across 148 subtopics) with study notes and cheat sheets.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" id="btn-compare-tracks" type="button">Compare all 6 degree tracks</button>
-          <button class="btn btn-sm" id="btn-export-progress" type="button">${icon("download")} Export backup</button>
+          <button class="btn btn-sm" id="btn-compare-tracks" type="button">All 6 degrees</button>
+          <button class="btn btn-sm" id="btn-export-progress" type="button">${icon("download")} Export</button>
+          <button class="btn btn-sm" id="btn-import-progress" type="button">${icon("upload")} Import</button>
           <button class="btn btn-ghost btn-sm" id="btn-reset-progress" type="button">${icon("rotate")} Reset</button>
         </div>
       </div>
@@ -977,10 +1223,10 @@
         <div class="section-header" style="margin-top:32px;">
           <div>
             <h2>Recent test history</h2>
-            <p>Completed exams and practice runs stored locally in your browser.</p>
+            <p>Completed exams and practice runs stored in your browser's local storage.</p>
           </div>
         </div>
-        <div class="card" style="overflow-x:auto;padding:8px 16px;">
+        <div class="card table-scroll" style="padding:8px 16px;">
           <table class="data-table">
             <thead>
               <tr>
@@ -1009,12 +1255,19 @@
       ` : ""}
     `;
 
-    // Event bindings
-    $main.querySelectorAll("[data-pick-track]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setActiveTrack(btn.dataset.pickTrack);
+    const resBtn = document.getElementById("btn-resume-session");
+    if (resBtn) resBtn.addEventListener("click", resumeSavedSession);
+    const discBtn = document.getElementById("btn-discard-session");
+    if (discBtn) discBtn.addEventListener("click", () => {
+      if (confirm("Discard your saved unfinished test?")) {
+        clearSavedSession();
         renderDashboard();
-      });
+        showToast("Saved test discarded");
+      }
+    });
+
+    $main.querySelectorAll("[data-pick-track]").forEach((btn) => {
+      btn.addEventListener("click", () => { setActiveTrack(btn.dataset.pickTrack); renderDashboard(); });
     });
 
     document.getElementById("btn-start-track-mock").addEventListener("click", () => startOfficialTrackMock(track.trackId));
@@ -1025,9 +1278,7 @@
     document.getElementById("act-saved").addEventListener("click", startBookmarksQuiz);
     document.getElementById("btn-compare-tracks").addEventListener("click", () => navigate("tracks"));
 
-    $main.querySelectorAll("[data-course-notes]").forEach((btn) => {
-      btn.addEventListener("click", () => openCourseNotesModal(btn.dataset.courseNotes));
-    });
+    $main.querySelectorAll("[data-course-notes]").forEach((btn) => btn.addEventListener("click", () => openCourseNotesModal(btn.dataset.courseNotes)));
     $main.querySelectorAll("[data-course-quiz]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const c = COURSE_MAP[btn.dataset.courseQuiz];
@@ -1048,15 +1299,25 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "nsct-2027-progress.json";
+      a.download = `nsct-2027-progress-${todayDateKey()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Progress backup exported");
+      showToast("Progress exported as JSON");
     });
 
+    document.getElementById("btn-import-progress").addEventListener("click", () => $importInput.click());
+
     document.getElementById("btn-reset-progress").addEventListener("click", () => {
-      if (confirm("Reset all MCQ statistics, bookmarks, and test history?")) {
-        PROGRESS = { activeTrack: PROGRESS.activeTrack, qStats: {}, history: [], partBDrafts: PROGRESS.partBDrafts, partBRubric: PROGRESS.partBRubric };
+      if (confirm("Reset all MCQ statistics, bookmarks, streak, and test history?")) {
+        clearSavedSession();
+        PROGRESS = {
+          activeTrack: PROGRESS.activeTrack,
+          qStats: {},
+          history: [],
+          partBDrafts: PROGRESS.partBDrafts,
+          partBRubric: PROGRESS.partBRubric,
+          daily: { lastDate: null, todayCount: 0, streak: 0 },
+        };
         saveProgress();
         renderDashboard();
         showToast("MCQ statistics cleared");
@@ -1103,14 +1364,14 @@
     });
   }
 
-  // 2. SEPARATE HEC DEGREE TRACKS VIEW (BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS)
+  // 2. SEPARATE HEC DEGREE TRACKS VIEW
   function renderTracksView() {
     const active = getActiveTrack();
     $main.innerHTML = `
       <div class="section-header">
         <div>
           <h1>HEC NSCT Degree Tracks · Section II Domain Core (25%)</h1>
-          <p>Each BS computing degree shares the 75% Common Computing Core and is separately assessed on 3 discipline-specific Domain Core courses (60 specialized MCQs per degree, 360 total).</p>
+          <p>Each BS computing degree shares the 75% Common Computing Core and is separately assessed on 3 specialized Domain Core courses (60 MCQs per degree, 360 total).</p>
         </div>
       </div>
 
@@ -1122,7 +1383,7 @@
             <article class="track-card ${isCur ? "is-active" : ""}">
               <div class="track-card-head">
                 <div>
-                  <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="meta-chip accent mono">${t.code}</span>
                     ${isCur ? `<span class="meta-chip success">Active track</span>` : ""}
                   </div>
@@ -1142,7 +1403,7 @@
                         <strong>${c.num}. ${escapeHtml(c.title)}</strong>
                         <div style="font-size:12px;color:var(--text-muted);" class="tabular">${cs.total} MCQs · ${cs.mastered} mastered</div>
                       </div>
-                      <div style="display:flex;gap:6px;">
+                      <div class="domain-course-btns">
                         <button class="btn btn-sm" data-tc-notes="${c.id}" type="button">Notes</button>
                         <button class="btn btn-sm" data-tc-quiz="${c.id}" type="button">Practice</button>
                       </div>
@@ -1178,16 +1439,10 @@
       });
     });
     $main.querySelectorAll("[data-t-mock]").forEach((b) => {
-      b.addEventListener("click", () => {
-        setActiveTrack(b.dataset.tMock);
-        startOfficialTrackMock(b.dataset.tMock);
-      });
+      b.addEventListener("click", () => { setActiveTrack(b.dataset.tMock); startOfficialTrackMock(b.dataset.tMock); });
     });
     $main.querySelectorAll("[data-t-domain]").forEach((b) => {
-      b.addEventListener("click", () => {
-        setActiveTrack(b.dataset.tDomain);
-        startDomainTrackTest(b.dataset.tDomain, "exam");
-      });
+      b.addEventListener("click", () => { setActiveTrack(b.dataset.tDomain); startDomainTrackTest(b.dataset.tDomain, "exam"); });
     });
     $main.querySelectorAll("[data-t-activate]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -1207,7 +1462,7 @@
       <div class="section-header">
         <div>
           <h1>Section I · Common Computing Core Subjects &amp; Study Notes</h1>
-          <p>Shared across BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS. Read Quick Notes and Common Traps before practicing each subtopic.</p>
+          <p>Shared across BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS. Swipe tabs on mobile to switch subjects.</p>
         </div>
       </div>
 
@@ -1222,7 +1477,7 @@
       <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
           <div>
-            <div style="display:flex;gap:8px;margin-bottom:6px;">
+            <div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
               <span class="meta-chip mono">File ${subj.num}</span>
               <span class="meta-chip tabular">Common Core weight ${subj.weight}%</span>
               <span class="meta-chip tabular">${subj.subtopicCount} subtopics</span>
@@ -1319,7 +1574,7 @@
     });
   }
 
-  // 4. CUSTOM TEST BUILDER (Common Core + All 6 Degree Domain Cores)
+  // 4. CUSTOM TEST BUILDER
   function renderBuilder() {
     const active = getActiveTrack();
     $main.innerHTML = `
@@ -1416,11 +1671,11 @@
           </div>
           <div class="form-group">
             <label>Randomization</label>
-            <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;font-size:13.5px;">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;font-size:13.5px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
                 <input type="checkbox" id="b-shuf-q" checked /> Shuffle questions
               </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
                 <input type="checkbox" id="b-shuf-opt" checked /> Smart-shuffle A–D options
               </label>
             </div>
@@ -1509,7 +1764,7 @@
     updateMatchSummary();
   }
 
-  // 5. ACTIVE QUIZ ARENA (Moment 2: Distraction-free Exam Sheet)
+  // 5. ACTIVE QUIZ ARENA (Thumb-friendly Mobile + Keyboard Desktop)
   function renderQuiz() {
     const qz = APP.quiz;
     if (!qz) return navigate("dashboard");
@@ -1535,16 +1790,19 @@
       <div class="quiz-topbar">
         <div class="quiz-title-wrap">
           <strong>${escapeHtml(qz.title)}</strong>
-          <span class="meta-chip ${qz.mode === "exam" ? "warning" : "accent"}">${qz.mode === "exam" ? "Exam mode" : "Practice mode"}</span>
+          <span class="meta-chip ${qz.mode === "exam" ? "warning" : "accent"}">${qz.mode === "exam" ? "Exam" : "Practice"}</span>
           <span class="meta-chip tabular mono">Q ${qz.index + 1}/${total}</span>
-          <span class="meta-chip tabular mono">${answeredCount} answered</span>
+          <span class="meta-chip tabular mono">${answeredCount} done</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="quiz-top-actions">
           <span class="timer-pill ${timerWarn ? "warning" : ""}" id="quiz-timer-pill">
             ${icon("clock")} <span id="quiz-timer-text" class="tabular">${timerText}</span>
           </span>
-          <button class="btn btn-primary btn-sm" id="btn-submit-quiz" type="button">Finish &amp; submit</button>
-          <button class="btn btn-ghost btn-sm" id="btn-exit-quiz" type="button">Exit</button>
+          <button class="btn btn-sm mobile-pal-toggle" id="btn-toggle-pal" type="button">
+            ${icon("grid")} ${APP.mobilePaletteOpen ? "Hide grid" : "Grid"}
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-submit-quiz" type="button">Finish</button>
+          <button class="btn btn-ghost btn-sm" id="btn-exit-quiz" type="button">Save &amp; exit</button>
         </div>
       </div>
 
@@ -1554,15 +1812,14 @@
             <div class="q-meta-left">
               <span class="meta-chip ${q.section === "domain" ? "accent" : ""}">${escapeHtml(q.sectionLabel)}</span>
               <span class="meta-chip">${escapeHtml(q.groupTitle)}</span>
-              ${q.section === "common" ? `<span class="meta-chip">Subtopic ${String(q.subtopicNum).padStart(2, "0")}: ${escapeHtml(q.subtopicTitle)}</span>` : ""}
               ${q.type ? `<span class="meta-chip">${escapeHtml(q.type)}</span>` : ""}
             </div>
             <div class="q-meta-right">
               ${qz.mode === "practice" ? `<button class="btn btn-ghost btn-sm" id="btn-q-notes" type="button">${icon("book")} Notes</button>` : ""}
-              <button class="btn btn-sm ${item.flagged ? "warning" : ""}" id="btn-q-flag" type="button" title="Flag for review">
+              <button class="btn btn-sm ${item.flagged ? "warning" : ""}" id="btn-q-flag" type="button">
                 ${icon("flag")} ${item.flagged ? "Flagged" : "Flag"}
               </button>
-              <button class="btn btn-sm" id="btn-q-bookmark" type="button" title="Save bookmark">
+              <button class="btn btn-sm" id="btn-q-bookmark" type="button">
                 ${qStat.bookmarked ? icon("bookmarkFilled") : icon("bookmark")} ${qStat.bookmarked ? "Saved" : "Save"}
               </button>
             </div>
@@ -1598,7 +1855,7 @@
           ` : ""}
 
           <div class="q-footer">
-            <div style="display:flex;gap:8px;">
+            <div class="q-footer-nav">
               <button class="btn" id="btn-prev-q" type="button" ${qz.index === 0 ? "disabled" : ""}>${icon("arrowLeft")} Previous</button>
               ${qz.index < total - 1
                 ? `<button class="btn btn-primary" id="btn-next-q" type="button">Next ${icon("arrowRight")}</button>`
@@ -1613,7 +1870,7 @@
           </div>
         </div>
 
-        <aside class="palette-card">
+        <aside class="palette-card ${APP.mobilePaletteOpen ? "" : "mobile-collapsed"}">
           <div class="palette-head">
             <h4>Question navigator</h4>
             <span class="meta-chip tabular">${flaggedCount} flagged</span>
@@ -1657,15 +1914,22 @@
     `;
 
     $main.querySelectorAll("[data-opt]").forEach((btn) => btn.addEventListener("click", () => selectOption(btn.dataset.opt)));
-    document.getElementById("btn-prev-q").addEventListener("click", () => { if (qz.index > 0) { qz.index--; renderQuiz(); } });
+    document.getElementById("btn-prev-q").addEventListener("click", () => {
+      if (qz.index > 0) { qz.index--; saveActiveSession(qz); renderQuiz(); window.scrollTo({ top: 0, behavior: "instant" }); }
+    });
     const nextBtn = document.getElementById("btn-next-q");
-    if (nextBtn) nextBtn.addEventListener("click", () => { qz.index++; renderQuiz(); });
+    if (nextBtn) nextBtn.addEventListener("click", () => {
+      qz.index++; saveActiveSession(qz); renderQuiz(); window.scrollTo({ top: 0, behavior: "instant" });
+    });
     const finLast = document.getElementById("btn-finish-last");
     if (finLast) finLast.addEventListener("click", () => submitQuiz(false));
     document.getElementById("btn-submit-quiz").addEventListener("click", () => submitQuiz(false));
     document.getElementById("btn-exit-quiz").addEventListener("click", () => navigate("dashboard"));
 
-    document.getElementById("btn-q-flag").addEventListener("click", () => { item.flagged = !item.flagged; renderQuiz(); });
+    const togglePal = document.getElementById("btn-toggle-pal");
+    if (togglePal) togglePal.addEventListener("click", () => { APP.mobilePaletteOpen = !APP.mobilePaletteOpen; renderQuiz(); });
+
+    document.getElementById("btn-q-flag").addEventListener("click", () => { item.flagged = !item.flagged; saveActiveSession(qz); renderQuiz(); });
     document.getElementById("btn-q-bookmark").addEventListener("click", () => {
       const saved = toggleBookmark(q.id);
       showToast(saved ? "Question saved to bookmarks" : "Removed from bookmarks");
@@ -1675,12 +1939,18 @@
     if (notesBtn) notesBtn.addEventListener("click", () => openSubtopicNotesModal(q.subtopicId));
 
     $main.querySelectorAll("[data-jump]").forEach((btn) => {
-      btn.addEventListener("click", () => { qz.index = parseInt(btn.dataset.jump, 10); renderQuiz(); });
+      btn.addEventListener("click", () => {
+        qz.index = parseInt(btn.dataset.jump, 10);
+        APP.mobilePaletteOpen = false;
+        saveActiveSession(qz);
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
     });
     const palPrev = document.getElementById("pal-prev-page");
-    if (palPrev) palPrev.addEventListener("click", () => { qz.index = Math.max(0, (qz.palettePage - 1) * PAL_SIZE); renderQuiz(); });
+    if (palPrev) palPrev.addEventListener("click", () => { qz.index = Math.max(0, (qz.palettePage - 1) * PAL_SIZE); saveActiveSession(qz); renderQuiz(); });
     const palNext = document.getElementById("pal-next-page");
-    if (palNext) palNext.addEventListener("click", () => { qz.index = Math.min(total - 1, (qz.palettePage + 1) * PAL_SIZE); renderQuiz(); });
+    if (palNext) palNext.addEventListener("click", () => { qz.index = Math.min(total - 1, (qz.palettePage + 1) * PAL_SIZE); saveActiveSession(qz); renderQuiz(); });
   }
 
   function selectOption(letter) {
@@ -1690,8 +1960,14 @@
     if (qz.mode === "practice" && item.selected !== null) return;
     item.selected = letter;
     if (qz.mode === "practice") recordAnswerStat(item.q.id, letter === item.answer);
+    saveActiveSession(qz);
     renderQuiz();
   }
+
+  // Save session if user closes/refreshes tab mid-test
+  window.addEventListener("beforeunload", () => {
+    if (APP.quiz && !APP.quiz.submitted) saveActiveSession(APP.quiz);
+  });
 
   // Keyboard Shortcuts
   document.addEventListener("keydown", (e) => {
@@ -1707,11 +1983,12 @@
       e.preventDefault();
       selectOption(map[key]);
     } else if (e.key === "ArrowRight") {
-      if (APP.quiz.index < APP.quiz.items.length - 1) { APP.quiz.index++; renderQuiz(); }
+      if (APP.quiz.index < APP.quiz.items.length - 1) { APP.quiz.index++; saveActiveSession(APP.quiz); renderQuiz(); }
     } else if (e.key === "ArrowLeft") {
-      if (APP.quiz.index > 0) { APP.quiz.index--; renderQuiz(); }
+      if (APP.quiz.index > 0) { APP.quiz.index--; saveActiveSession(APP.quiz); renderQuiz(); }
     } else if (key === "f") {
       APP.quiz.items[APP.quiz.index].flagged = !APP.quiz.items[APP.quiz.index].flagged;
+      saveActiveSession(APP.quiz);
       renderQuiz();
     } else if (key === "s") {
       const q = APP.quiz.items[APP.quiz.index].q;
@@ -1870,7 +2147,7 @@
     });
   }
 
-  // 7. COMPLETE MCQ BANK EXPLORER (All 2,524 MCQs)
+  // 7. COMPLETE MCQ BANK EXPLORER
   function renderBankExplorer() {
     const query = APP.bankSearch.trim().toLowerCase();
     const filtered = ALL_QUESTIONS.filter((q) => {
@@ -1952,7 +2229,7 @@
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px;color:var(--text-secondary);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px;color:var(--text-secondary);gap:8px;flex-wrap:wrap;">
         <span class="tabular">Showing <strong>${filtered.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, filtered.length)}</strong> of <strong>${filtered.length.toLocaleString()}</strong></span>
         <div style="display:flex;gap:6px;align-items:center;">
           <button class="btn btn-sm" id="exp-prev" type="button" ${APP.bankPage <= 1 ? "disabled" : ""}>${icon("arrowLeft")} Prev</button>
@@ -2007,24 +2284,12 @@
         if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
       }, 220);
     });
-    document.getElementById("exp-section").addEventListener("change", (e) => {
-      APP.bankSection = e.target.value; APP.bankPage = 1; renderBankExplorer();
-    });
-    document.getElementById("exp-filter").addEventListener("change", (e) => {
-      APP.bankFilterId = e.target.value; APP.bankPage = 1; renderBankExplorer();
-    });
-    document.getElementById("exp-status").addEventListener("change", (e) => {
-      APP.bankStatus = e.target.value; APP.bankPage = 1; renderBankExplorer();
-    });
-    document.getElementById("exp-show-ans").addEventListener("change", (e) => {
-      APP.bankShowAnswers = e.target.checked; renderBankExplorer();
-    });
-    document.getElementById("exp-prev").addEventListener("click", () => {
-      if (APP.bankPage > 1) { APP.bankPage--; renderBankExplorer(); window.scrollTo(0, 0); }
-    });
-    document.getElementById("exp-next").addEventListener("click", () => {
-      if (APP.bankPage < totalPages) { APP.bankPage++; renderBankExplorer(); window.scrollTo(0, 0); }
-    });
+    document.getElementById("exp-section").addEventListener("change", (e) => { APP.bankSection = e.target.value; APP.bankPage = 1; renderBankExplorer(); });
+    document.getElementById("exp-filter").addEventListener("change", (e) => { APP.bankFilterId = e.target.value; APP.bankPage = 1; renderBankExplorer(); });
+    document.getElementById("exp-status").addEventListener("change", (e) => { APP.bankStatus = e.target.value; APP.bankPage = 1; renderBankExplorer(); });
+    document.getElementById("exp-show-ans").addEventListener("change", (e) => { APP.bankShowAnswers = e.target.checked; renderBankExplorer(); });
+    document.getElementById("exp-prev").addEventListener("click", () => { if (APP.bankPage > 1) { APP.bankPage--; renderBankExplorer(); window.scrollTo(0, 0); } });
+    document.getElementById("exp-next").addEventListener("click", () => { if (APP.bankPage < totalPages) { APP.bankPage++; renderBankExplorer(); window.scrollTo(0, 0); } });
     document.getElementById("btn-quiz-filtered").addEventListener("click", () => {
       startQuiz({
         title: query ? `Search Quiz · "${APP.bankSearch}"` : "Filtered Bank Quiz",
@@ -2041,7 +2306,7 @@
     });
   }
 
-  // 8. PART B: AI PROMPT-WRITING SIMULATOR (Adapted to Active Degree Track)
+  // 8. PART B: AI PROMPT-WRITING SIMULATOR
   function countWords(str) {
     const t = (str || "").trim();
     return t ? t.split(/\s+/).length : 0;
@@ -2070,7 +2335,7 @@
       <div class="section-header">
         <div>
           <h1>Part B · AI Prompt-Writing Simulator (${track.code})</h1>
-          <p>30 minutes · 100 marks · Locked-down plain-text workspace with C1–C5 rubric audit and 6-Block Blueprint.</p>
+          <p>30 minutes · 100 marks · Locked-down plain-text workspace with C1–C5 rubric audit and auto-saved drafts.</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="timer-pill ${APP.partBTimerSec <= 300 ? "warning" : ""}" id="partb-timer">
@@ -2100,8 +2365,8 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
               <strong style="font-size:14px;">Plain-text exam editor</strong>
-              <div style="display:flex;gap:6px;">
-                <button class="btn btn-sm" id="pb-insert-bp" type="button">Insert ${track.code} 6-Block Blueprint</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm" id="pb-insert-bp" type="button">Insert ${track.code} Blueprint</button>
                 <button class="btn btn-ghost btn-sm" id="pb-clear-draft" type="button">Clear</button>
               </div>
             </div>
@@ -2359,8 +2624,12 @@
     if (rCat) rCat.addEventListener("change", (e) => { APP.resCat = e.target.value; renderResources(); });
   }
 
-  // Boot
+  // Boot with Hash Route Support
   initTheme();
-  initTrackSelect();
+  initTrackSelectors();
+  const initHash = (window.location.hash || "").replace(/^#/, "");
+  const initialView = initHash === "overview" || initHash === "" ? "dashboard" : (VALID_VIEWS.includes(initHash) ? initHash : "dashboard");
+  APP.view = initialView;
+  setActiveNav(initialView);
   render();
 })();
