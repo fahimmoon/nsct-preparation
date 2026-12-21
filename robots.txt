@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fahimmoon.github.io/nsct-preparation/sitemap.xml
