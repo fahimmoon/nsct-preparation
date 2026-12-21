@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,6 +12,9 @@
   <meta property="og:description" content="2,524 MCQs across all 6 HEC computing tracks (BSCS, BSSE, BSIT, BSAI, BSDS, BSCYS) with 75/25 weighted mock exams, study notes, and Part B prompt drills." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,7 +23,7 @@
     <header class="topbar" id="topbar">
       <div class="topbar-inner">
         <button class="brand" id="nav-brand" type="button" title="Overview">
-          <img class="brand-logo" src="assets/logo.svg" alt="" width="28" height="28" />
+          <img class="brand-logo" src="assets/logo.svg" alt="" width="30" height="30" />
           <span class="brand-text">
             <span class="brand-name">NSCT 2027 Prep</span>
             <span class="brand-meta tabular" id="brand-track-meta">HEC 6-Track Exam Suite</span>
@@ -42,12 +45,11 @@
             <label for="global-track-select" class="sr-only">Active degree track</label>
             <select id="global-track-select" class="select select-compact"></select>
           </div>
-          <button class="icon-btn" id="theme-toggle" type="button" title="Switch color theme" aria-label="Switch color theme"></button>
           <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="More navigation"></button>
         </div>
       </div>
 
-      <!-- Mobile Slide-Down Drawer (Secondary Routes & Quick Actions) -->
+      <!-- Mobile Slide-Down Drawer -->
       <div class="mobile-nav hidden" id="mobile-nav">
         <div class="mobile-nav-track">
           <label for="mobile-track-select">Active HEC degree</label>
@@ -84,7 +86,7 @@
       </div>
     </footer>
 
-    <!-- Mobile Sticky Bottom Tab Bar (visible <= 768px, hidden during active quiz) -->
+    <!-- Mobile Sticky Bottom Tab Bar -->
     <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="Mobile navigation">
       <button class="tabbar-btn active" data-view="dashboard" type="button" data-tab-icon="home">
         <span class="tabbar-icon"></span>
@@ -126,7 +128,7 @@
     </div>
   </div>
 
-  <!-- Strictly Relative Paths: works on GitHub Pages subpath, localhost, and offline file:// -->
+  <!-- Strictly Relative Paths: works on GitHub Pages, localhost, and offline file:// -->
   <script src="data/file_01.js"></script>
   <script src="data/file_02.js"></script>
   <script src="data/file_03.js"></script>

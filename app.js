@@ -8,7 +8,6 @@
 
   const STORAGE_KEY = "nsct_2027_hec_workbench_v2";
   const SESSION_KEY = "nsct_2027_active_session_v2";
-  const THEME_KEY = "nsct_2027_theme";
 
   // Safe localStorage wrapper (gracefully falls back to memory in private/restricted browsers)
   const memoryStore = {};
@@ -28,8 +27,6 @@
 
   // Unified 16px Lucide-style inline SVG icons (stroke-width 1.5, inherits currentColor)
   const ICONS = {
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
-    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     menu: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>',
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
@@ -370,23 +367,6 @@
   document.getElementById("modal-close").addEventListener("click", closeModal);
   $modalBackdrop.addEventListener("click", (e) => {
     if (e.target === $modalBackdrop) closeModal();
-  });
-
-  // Theme Initialization
-  function applyThemeIcon(theme) {
-    document.getElementById("theme-toggle").innerHTML = theme === "dark" ? icon("sun") : icon("moon");
-  }
-  function initTheme() {
-    const saved = safeStorage.get(THEME_KEY) || "light";
-    document.documentElement.setAttribute("data-theme", saved);
-    applyThemeIcon(saved);
-  }
-  document.getElementById("theme-toggle").addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme");
-    const next = cur === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    safeStorage.set(THEME_KEY, next);
-    applyThemeIcon(next);
   });
 
   document.getElementById("mobile-menu-btn").addEventListener("click", () => {
@@ -2625,7 +2605,6 @@
   }
 
   // Boot with Hash Route Support
-  initTheme();
   initTrackSelectors();
   const initHash = (window.location.hash || "").replace(/^#/, "");
   const initialView = initHash === "overview" || initHash === "" ? "dashboard" : (VALID_VIEWS.includes(initHash) ? initHash : "dashboard");
