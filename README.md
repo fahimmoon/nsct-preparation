@@ -2,7 +2,7 @@
 
 **[Launch Live Web App](https://fahimmoon.github.io/nsct-preparation/)** · **[Official HEC Portal (nsct.hec.gov.pk)](https://nsct.hec.gov.pk)** · **[Download PDF Bank](#-section-i-common-computing-core-75--2164-mcqs)**
 
-A free, interactive preparation workbench and **2,524-question MCQ bank** for Pakistan's **National Skill Competency Test (NSCT 2027)** conducted by **HEC Pakistan** in collaboration with **MoITT, PSEB, P@SHA, NCEAC**, and **Virtual University of Pakistan**. Built for graduating 7th and 8th semester computing students across all **6 HEC degree tracks** — **BS Computer Science (BSCS)**, **BS Software Engineering (BSSE)**, **BS Information Technology (BSIT)**, **BS Artificial Intelligence (BSAI)**, **BS Data Science (BSDS)**, and **BS Cyber Security (BSCYS)** — with browser-saved progress and full mobile support.
+A free, interactive preparation workbench and **2,764-question MCQ bank** for Pakistan's **National Skill Competency Test (NSCT 2027)** conducted by **HEC Pakistan** in collaboration with **MoITT, PSEB, P@SHA, NCEAC**, and **Virtual University of Pakistan**. Built for graduating 7th and 8th semester computing students across all **6 HEC degree tracks** — **BS Computer Science (BSCS)**, **BS Software Engineering (BSSE)**, **BS Information Technology (BSIT)**, **BS Artificial Intelligence (BSAI)**, **BS Data Science (BSDS)**, and **BS Cyber Security (BSCYS)** — with browser-saved progress and full mobile support.
 
 ---
 
@@ -10,9 +10,9 @@ A free, interactive preparation workbench and **2,524-question MCQ bank** for Pa
 
 | Component | Details | Count |
 |---|---|---|
-| **Part A · Section I (Common Computing Core — 75%)** | 10 shared computing subjects from Files 01–10 with Quick Notes, Common Traps, Deep Dives & Cheat Sheets | **2,164 MCQs** · 148 subtopics |
-| **Part A · Section II (Degree Domain Core — 25%)** | 6 separated HEC BS computing tracks, 3 specialized domain courses per degree (20 MCQs each) | **360 MCQs** · 18 domain courses |
-| **Total Verified Part A MCQ Bank** | Official 75/25 weighted 100-MCQ timed mock exams + practice mode + full-text search | **2,524 MCQs** |
+| **Part A · Section I (Common Computing Core — 75%)** | Rebalanced to **HEC 2027 (10 × 10% equal courses)** with a **2026 Classic** toggle (keeping Problem Solving & Web Dev as Bonus Skill Drills) + 148 subtopic notes & cheat sheets | **2,164 MCQs** · 148 subtopics |
+| **Part A · Section II (Degree Domain Core — 25%)** | 6 separated HEC BS computing tracks, 3 specialized domain courses per degree (**100 MCQs/course for BSCS = 300**; 20/course for SE, IT, AI, DS, CYS) | **600 MCQs** · 18 domain courses |
+| **Total Verified Part A MCQ Bank** | Non-repeating 75/25 weighted 100-MCQ timed mock exams + CBT review modal + practice mode + full-text search | **2,764 MCQs** |
 | **Part B · AI Prompt-Writing Task (100 Marks)** | 30-minute plain-text exam simulator, C1–C5 rubric self-scorer, 6-Block Blueprint, *Sailaab Alert* worked example & drills | **4 Drills** + Model Prompt |
 | **Curated Study Resources** | Direct YouTube playlists (English & Hindi/Urdu), practice sites (File 00) & subtopic references | **393 Links** (64 + 329) |
 
@@ -20,25 +20,26 @@ A free, interactive preparation workbench and **2,524-question MCQ bank** for Pa
 
 ## Features
 
-- **6 Separated HEC Degree Tracks (75% / 25% Mock Exams):** Switch between **BSCS, BSSE, BSIT, BSAI, BSDS, and BSCYS** to launch a timed **100-MCQ, 2-hour mock exam** matching HEC's Section I (75 Common Core) + Section II (25 Domain Core) split with no negative marking.
-- **Section I Common Core & Study Notes:** Browse all 10 core subjects and 148 subtopics with integrated Quick Notes, Common Traps, Deep Dives, Cheat Sheets, and reference links.
-- **Custom Test Builder & 2,524-MCQ Explorer:** Filter by HEC section, subject, degree track, question type (`Conceptual`, `Scenario-Based`, `Code/Tracing`, `Calculation`, `Comparison`), or status (`Unanswered`, `Missed`, `Saved`), with smart A–D option shuffling.
+- **HEC 2027 (10 × 10%) & 2026 Classic Weight Toggle:** Practice the official **2027 framework** (10 equal 10% Section I courses: PF, OOP, Data Structures, Analysis of Algorithms, DBMS, SE, Computer Networks, AI, Operating Systems, Information Security) or toggle **2026 Classic** weights (Problem Solving 20%, Web Dev 10%, OS 5%, Cyber Security 5%) anytime.
+- **Expanded 300-MCQ BSCS Domain Bank & 6 Degree Tracks:** **BSCS** features **100 MCQs per domain course** (Theory of Automata, Computer Organization & Architecture, and CSC4106 Parallel & Distributed Computing) alongside **BSSE, BSIT, BSAI, BSDS, and BSCYS**, with non-repeating question sampling across consecutive 75/25 mock exams.
+- **Standard CBT Exam Arena:** Live progress strip, Section I / Section II quick-jump, Unanswered & Flagged navigator filters, Clear Choice button, pre-submit summary modal, HEC competency banding, and 1-click **Drill Weakest Course** on results.
+- **Custom Test Builder & 2,764-MCQ Explorer:** Filter by HEC section, subject, degree track, question type (`Conceptual`, `Scenario-Based`, `Code/Tracing`, `Calculation`, `Comparison`), or status (`Unanswered`, `Missed`, `Saved`), with smart A–D option shuffling.
 - **Part B AI Prompt-Writing Simulator:** Locked-down plain-text workspace with a 30-minute timer, live 300–600 word target meter, degree-personalized 6-Block Blueprint insertion, and interactive C1–C5 rubric scoring.
-- **Browser-Saved Practice (`localStorage`):** Automatically saves per-question mastery, daily study streaks, missed-question retry queue, bookmarks, test history, Part B drafts, and **unfinished tests for 1-click resume** — plus JSON **Export & Import** backup to move progress across devices.
-- **Mobile-Responsive UI:** Clean light academic layout built with CSS Grid and Flexbox for phones, tablets, and desktops, including a mobile bottom tab bar, swipeable tabs, sticky exam navigation, and keyboard shortcuts (`A`–`D`, `←`/`→`, `F`, `S`).
+- **Browser-Saved Practice (`localStorage`):** Automatically saves per-question mastery, daily study streaks, missed-question retry queue, bookmarks, test history, Part B drafts, weightage mode, and **unfinished tests for 1-click resume** — plus JSON **Export & Import** backup.
+- **Mobile-Responsive Light UI:** Crisp Inter & JetBrains Mono typography, unified single degree selector, mobile bottom tab bar, swipeable tabs, sticky exam navigation, and desktop keyboard shortcuts (`A`–`D`, `←`/`→`, `F`, `S`).
 
 ---
 
-## Section II: Separate HEC Degree Tracks (25% · 360 MCQs)
+## Section II: Separate HEC Degree Tracks (25% · 600 MCQs)
 
-| Degree Program | Code | Specialized Domain Core Courses (20 MCQs Each) | Domain MCQs |
+| Degree Program | Code | Specialized Domain Core Courses | Domain MCQs |
 |---|---|---|---|
-| **BS Computer Science** | `BSCS` | Theory of Automata & Formal Languages · Computer Organization & Architecture · Parallel & Distributed Computing | **60** |
-| **BS Software Engineering** | `BSSE` | Software Requirements Engineering · Software Construction & Development · Software Quality Engineering | **60** |
-| **BS Information Technology** | `BSIT` | System & Network Administration · Database Administration & Management · Web Systems & Enterprise Technologies | **60** |
-| **BS Artificial Intelligence** | `BSAI` | Knowledge Representation & Reasoning · Machine Learning & Deep Learning · Natural Language Processing & Computer Vision | **60** |
-| **BS Data Science** | `BSDS` | Data Warehousing & Data Mining · Big Data Analytics & Distributed Processing · Statistical Modeling & Data Visualization | **60** |
-| **BS Cyber Security** | `BSCYS` | Network Security & Defense · Secure Software Design & Development · Digital Forensics & Incident Response | **60** |
+| **BS Computer Science** | `BSCS` | Theory of Automata & Formal Languages (100) · Computer Organization & Architecture (100) · Parallel & Distributed Computing / CSC4106 (100) | **300** |
+| **BS Software Engineering** | `BSSE` | Software Requirements Engineering (20) · Software Construction & Development (20) · Software Quality Engineering (20) | **60** |
+| **BS Information Technology** | `BSIT` | System & Network Administration (20) · Database Administration & Management (20) · Web Systems & Enterprise Technologies (20) | **60** |
+| **BS Artificial Intelligence** | `BSAI` | Knowledge Representation & Reasoning (20) · Machine Learning & Deep Learning (20) · Natural Language Processing & Computer Vision (20) | **60** |
+| **BS Data Science** | `BSDS` | Data Warehousing & Data Mining (20) · Big Data Analytics & Distributed Processing (20) · Statistical Modeling & Data Visualization (20) | **60** |
+| **BS Cyber Security** | `BSCYS` | Network Security & Defense (20) · Secure Software Design & Development (20) · Digital Forensics & Incident Response (20) | **60** |
 
 ---
 
